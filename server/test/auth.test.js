@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { after, before, mock, test } from 'node:test'
+import { after, before, test } from 'node:test'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import request from 'supertest'
 
@@ -10,7 +10,6 @@ process.env.JWT_SECRET = 'test-only-secret-with-more-than-thirty-two-characters'
 process.env.JWT_EXPIRES_IN = '1h'
 process.env.PORT = '5000'
 
-const mailbox = new Map()
 let app
 let User
 let ItemReport
@@ -40,24 +39,12 @@ function postWithCsrf(agent, path, body, token) {
     .send(body)
 }
 
-async function registerVerified(agent, details, token) {
-  const pending = await postWithCsrf(agent, '/api/auth/register', details, token).expect(202)
-  assert.equal(pending.body.data.verificationRequired, true)
-  assert.ok(!pending.headers['set-cookie']?.some(cookie => cookie.startsWith('campusfind_session=')))
-  const response = await postWithCsrf(agent, '/api/auth/verify-email', {
-    email: details.email, password: details.password, code: mailbox.get(details.email),
-  }, token).expect(200)
-  mailbox.delete(details.email)
-  return response
+async function registerUser(agent, details, token) {
+  return postWithCsrf(agent, '/api/auth/register', details, token).expect(201)
 }
 
 before(async () => {
-  delete process.env.VERIFICATION_WEBHOOK_URL
-  delete process.env.VERIFICATION_WEBHOOK_SECRET
   delete process.env.CAMPUS_EMAIL_DOMAINS
-  mock.method(console, 'info', (message, email, code) => {
-    if (message === 'CampusFind development verification') mailbox.set(email, code)
-  })
   mongoServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
   process.env.MONGODB_URI = mongoServer.getUri()
 
@@ -76,7 +63,6 @@ before(async () => {
 after(async () => {
   await disconnectDatabase?.()
   await mongoServer?.stop()
-  mock.restoreAll()
 })
 
 test('health endpoint uses Helmet and allows the configured credentialed client origin', async () => {
@@ -108,7 +94,7 @@ test('registers students with a hashed password and HttpOnly cookie session', as
   const agent = request.agent(app)
   const csrfToken = await getCsrfToken(agent)
 
-  const response = await registerVerified(agent, student, csrfToken)
+  const response = await registerUser(agent, student, csrfToken)
 
   assert.equal(response.body.success, true)
   assert.equal(response.body.data.user.role, 'STUDENT')
@@ -175,7 +161,7 @@ test('returns Faculty role from the stored account profile', async () => {
     role: 'FACULTY',
   }
 
-  const response = await registerVerified(agent, faculty, csrfToken)
+  const response = await registerUser(agent, faculty, csrfToken)
   assert.equal(response.body.data.user.role, 'FACULTY')
   assert.equal((await agent.get('/api/auth/me').expect(200)).body.data.user.role, 'FACULTY')
 })
@@ -277,7 +263,7 @@ test('stores personal lost and found reports and tracks returned or handed-over 
 
   const facultyAgent = request.agent(app)
   const facultyCsrf = await getCsrfToken(facultyAgent)
-  await registerVerified(facultyAgent, {
+  await registerUser(facultyAgent, {
     fullName: 'Another Faculty Member',
     email: 'another-faculty@example.com',
     password: 'faculty-password-789',
@@ -404,7 +390,7 @@ test('claim requests are owner-reviewed, approval atomically removes the item fr
 
   const claimantAgent = request.agent(app)
   const claimantCsrf = await getCsrfToken(claimantAgent)
-  await registerVerified(claimantAgent, {
+  await registerUser(claimantAgent, {
     fullName: 'Claimant Student',
     email: 'claimant-workflow@example.com',
     password: 'claimant-password-123',
@@ -486,7 +472,7 @@ test('only the original reporter can review claims and rejected requests leave a
 
   const claimantAgent = request.agent(app)
   const claimantCsrf = await getCsrfToken(claimantAgent)
-  await registerVerified(claimantAgent, {
+  await registerUser(claimantAgent, {
     fullName: 'Second Claimant',
     email: 'claimant-reject@example.com',
     password: 'claimant-password-456',
@@ -529,7 +515,7 @@ test('limits repeated login failures without persisting an account lock', async 
   const agent = request.agent(app)
   const csrfToken = await getCsrfToken(agent)
   const email = 'rate-limit@example.com'
-  await registerVerified(agent, { ...student, email }, csrfToken)
+  await registerUser(agent, { ...student, email }, csrfToken)
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     await postWithCsrf(agent, '/api/auth/login', { email, password: 'wrong-password' }, csrfToken).expect(401)
@@ -581,7 +567,7 @@ test('handing over a found item rejects pending claims and claimed items cannot 
 
   const claimantAgent = request.agent(app)
   const claimantCsrf = await getCsrfToken(claimantAgent)
-  await registerVerified(claimantAgent, {
+  await registerUser(claimantAgent, {
     fullName: 'Handover Claimant',
     email: 'handover-claimant@example.com',
     password: 'handover-password-123',
@@ -634,7 +620,7 @@ test('a claimed item cannot be reopened or marked as handed over again', async (
 
   const claimantAgent = request.agent(app)
   const claimantCsrf = await getCsrfToken(claimantAgent)
-  await registerVerified(claimantAgent, {
+  await registerUser(claimantAgent, {
     fullName: 'Transition Claimant',
     email: 'transition-claimant@example.com',
     password: 'transition-password-123',
@@ -789,7 +775,7 @@ test('reuses the CSRF token and accepts overlapping authenticated mutations', as
   assert.notEqual(await getCsrfToken(agent), token)
 })
 
-test('checks campus domains and consumes a verification code only once', async () => {
+test('enforces optional campus-domain allowlisting while registering and signing in without email verification', async () => {
   const { env } = await import('../src/config/env.js')
   const agent = request.agent(app)
   const csrf = await getCsrfToken(agent)
@@ -797,14 +783,12 @@ test('checks campus domains and consumes a verification code only once', async (
   env.campusEmailDomains.push('campus.example')
   try {
     await postWithCsrf(agent, '/api/auth/register', { ...details, email: 'new@outside.example' }, csrf).expect(400)
-    await postWithCsrf(agent, '/api/auth/register', details, csrf).expect(202)
-    await agent.get('/api/auth/me').expect(401)
-    const credentials = { email: details.email, password: details.password }
-    await postWithCsrf(agent, '/api/auth/login', credentials, csrf).expect(202)
-    const code = mailbox.get(details.email)
-    await postWithCsrf(agent, '/api/auth/verify-email', { ...credentials, code, password: 'wrong-password' }, csrf).expect(400)
-    await postWithCsrf(agent, '/api/auth/verify-email', { ...credentials, code }, csrf).expect(200)
-    await postWithCsrf(agent, '/api/auth/verify-email', { ...credentials, code }, csrf).expect(400)
+    const registered = await registerUser(agent, details, csrf)
+    assert.equal(registered.body.data.user.email, details.email)
+    assert.match(registered.headers['set-cookie'].join(';'), /campusfind_session=.*HttpOnly/)
+    await agent.get('/api/auth/me').expect(200)
+    await postWithCsrf(agent, '/api/auth/login', { email: details.email, password: details.password }, csrf).expect(200)
+    await postWithCsrf(agent, '/api/auth/verify-email', { email: details.email, password: details.password, code: 'a'.repeat(64) }, csrf).expect(404)
   } finally {
     env.campusEmailDomains.pop()
   }
@@ -877,7 +861,7 @@ test('account deletion clears private data and preserves unrelated reports and c
   const owner = await User.findOne({ email: student.email }).select('+passwordHash')
   const member = await User.create({
     fullName: 'Deletion Member', email: 'account-delete@example.com', role: 'STUDENT',
-    passwordHash: owner.passwordHash, emailVerifiedAt: new Date(),
+    passwordHash: owner.passwordHash,
   })
   const reportData = { type: 'FOUND', name: 'Account deletion fixture', category: 'Books', description: 'A fixture', location: 'Library' }
   const owned = await ItemReport.create({ ...reportData, owner: member._id })
