@@ -1,11 +1,11 @@
 import { csrfLimit, registerLimit, loginIpLimit, loginAccountIpLimit } from '../middleware/rateLimits.js'
 import { Router } from 'express'
-import { deleteOwnAccount, getCurrentUser, issueCsrfToken, login, logout, register, verifyEmail } from '../controllers/authController.js'
+import { deleteOwnAccount, getCurrentUser, issueCsrfToken, login, logout, register } from '../controllers/authController.js'
 import {
   requireAuth,
   verifyCsrf,
 } from '../middleware/authMiddleware.js'
-import { deleteAccountSchema, loginSchema, registerSchema, verifyEmailSchema } from '../validators/authValidator.js'
+import { deleteAccountSchema, loginSchema, registerSchema } from '../validators/authValidator.js'
 import { AppError } from '../utils/AppError.js'
 
 const router = Router()
@@ -30,7 +30,6 @@ function validateBody(schema) {
 router.get('/csrf', csrfLimit, issueCsrfToken)
 router.post('/register', registerLimit, verifyCsrf, validateBody(registerSchema), register)
 router.post('/login', loginIpLimit, verifyCsrf, validateBody(loginSchema), loginAccountIpLimit, login)
-router.post('/verify-email', loginIpLimit, verifyCsrf, validateBody(verifyEmailSchema), loginAccountIpLimit, verifyEmail)
 router.get('/me', requireAuth, getCurrentUser)
 router.delete('/me', requireAuth, loginIpLimit, verifyCsrf, validateBody(deleteAccountSchema), deleteOwnAccount)
 router.post('/logout', verifyCsrf, requireAuth, logout)

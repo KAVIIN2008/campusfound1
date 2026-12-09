@@ -38,7 +38,6 @@ export function AuthProvider({ children }) {
         body: credentials,
         csrfToken,
       })
-      if (result.data.verificationRequired) return result.data
       setUser(result.data.user)
       return result.data
     } catch (requestError) {
@@ -89,9 +88,8 @@ export function AuthProvider({ children }) {
     register,
     logout: () => endSession('/logout', 'POST', {}),
     deleteAccount: (password) => endSession('/me', 'DELETE', { password }),
-    verifyEmail: (details) => authenticate('/verify-email', details),
     clearError,
-  }), [user, isLoading, isSubmitting, error, login, register, endSession, authenticate, clearError])
+  }), [user, isLoading, isSubmitting, error, login, register, endSession, clearError])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

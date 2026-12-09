@@ -1,4 +1,3 @@
-import express from 'express'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import process from 'node:process'
 
@@ -9,24 +8,12 @@ process.env.CLIENT_URL = 'http://127.0.0.1:5173'
 process.env.JWT_SECRET = 'campusfind-e2e-only-secret-never-use-in-production'
 process.env.JWT_EXPIRES_IN = '1h'
 process.env.PORT = '5000'
-delete process.env.VERIFICATION_WEBHOOK_URL
-delete process.env.VERIFICATION_WEBHOOK_SECRET
 delete process.env.CAMPUS_EMAIL_DOMAINS
 
 const mongoServer = await MongoMemoryReplSet.create({
   replSet: { count: 1, dbName: 'campusfind_e2e' },
 })
 process.env.MONGODB_URI = mongoServer.getUri('campusfind_e2e')
-
-const mailbox = new Map()
-const originalInfo = console.info
-console.info = (message, ...args) => {
-  if (message === 'CampusFind development verification') {
-    mailbox.set(args[0], args[1])
-    return
-  }
-  originalInfo(message, ...args)
-}
 
 let disconnectDatabase
 let httpServer
@@ -42,16 +29,7 @@ try {
   const { default: ItemReport } = await import('../models/ItemReport.js')
   await ItemReport.init()
 
-  const fixtureApp = express()
-  fixtureApp.get('/__qa/mail', (request, response) => {
-    const email = request.query.email
-    const code = mailbox.get(email)
-    if (!code) return response.sendStatus(404)
-    mailbox.delete(email)
-    response.json({ code })
-  })
-  fixtureApp.use(appModule.default)
-  httpServer = fixtureApp.listen(config.env.port, '127.0.0.1', () => {
+  httpServer = appModule.default.listen(config.env.port, '127.0.0.1', () => {
     console.info('CampusFind isolated E2E API listening on port 5000.')
     console.info('Database: temporary MongoMemoryReplSet; no Atlas connection.')
   })

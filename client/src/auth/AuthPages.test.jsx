@@ -38,11 +38,7 @@ function installFetchMock(sessionUser, initiallyAuthenticated = false) {
       return Response.json({ success: true, data: { csrfToken: 'test-csrf-token' } })
     }
 
-    if (path === '/api/auth/register') {
-      return Response.json({ data: { verificationRequired: true } }, { status: 202 })
-    }
-
-    if (path === '/api/auth/login' || path === '/api/auth/verify-email') {
+    if (path === '/api/auth/register' || path === '/api/auth/login') {
       const user = sessionUser
       return Response.json({
         success: true,
@@ -106,10 +102,6 @@ describe('CampusFind authentication pages', () => {
     fireEvent.change(screen.getByLabelText('Email address'), { target: { value: faculty.email } })
     fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'faculty-password-456' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
-    const codeInput = await screen.findByLabelText('Verification code')
-    fireEvent.change(codeInput, { target: { value: 'a'.repeat(64) } })
-    fireEvent.click(screen.getByRole('button', { name: 'Verify email' }))
-
     const profileButton = await screen.findByRole('button', { name: 'Open profile menu' })
     fireEvent.click(profileButton)
     expect(screen.getByText(faculty.fullName)).toBeTruthy()

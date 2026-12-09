@@ -1,6 +1,5 @@
 import { deleteAccount } from '../services/accountData.js'
-import { sendVerificationMail } from '../utils/verificationMail.js'
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
@@ -23,7 +22,6 @@ function safeUser(user) {
     fullName: user.fullName,
     email: user.email,
     role: user.role,
-    emailVerified: Boolean(user.emailVerifiedAt) || user.role === 'ADMIN',
     profileImageUrl: user.profileImageUrl || '',
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -67,28 +65,6 @@ export const issueCsrfToken = (request, response) => {
   })
 }
 
-const verificationHash = code => createHash('sha256').update(code).digest('hex')
-
-async function issueEmailVerification(user) {
-  const code = randomBytes(32).toString('hex')
-  await User.updateOne({ _id: user._id, emailVerifiedAt: null }, {
-    $set: { verificationHash: verificationHash(code), verificationExpiresAt: new Date(Date.now() + 30 * 60_000) },
-  })
-  try {
-    await sendVerificationMail({ email: user.email, code })
-  } catch {
-    throw new AppError(503, 'Verification email could not be delivered. Sign in to try again.')
-  }
-}
-
-function verificationPending(response, status) {
-  response.status(status).json({
-    success: true,
-    message: 'Enter the verification code sent to your email.',
-    data: { verificationRequired: true },
-  })
-}
-
 export const register = asyncHandler(async (request, response) => {
   const { fullName, email, password, role } = request.validatedBody
   if (env.campusEmailDomains.length && !env.campusEmailDomains.includes(email.split('@').at(-1))) {
@@ -107,8 +83,7 @@ export const register = asyncHandler(async (request, response) => {
     }
     throw error
   }
-  await issueEmailVerification(user)
-  verificationPending(response, 202)
+  respondWithSession(response, user, 201, 'Account created successfully.')
 })
 
 export const login = asyncHandler(async (request, response) => {
@@ -119,30 +94,7 @@ export const login = asyncHandler(async (request, response) => {
   if (!user || !passwordMatches) throw new AppError(401, 'Email or password is incorrect.')
 
   if (user.suspendedAt) throw new AppError(403, 'This account is suspended.')
-  if (!user.emailVerifiedAt && user.role !== 'ADMIN') {
-    if (env.campusEmailDomains.length && !env.campusEmailDomains.includes(email.split('@').at(-1))) {
-      throw new AppError(403, 'Use an email address from an approved campus domain.')
-    }
-    await issueEmailVerification(user)
-    return verificationPending(response, 202)
-  }
   respondWithSession(response, user, 200, 'Signed in successfully.')
-})
-
-export const verifyEmail = asyncHandler(async (request, response) => {
-  const { email, password, code } = request.validatedBody
-  const filter = {
-    email, verificationHash: verificationHash(code),
-    verificationExpiresAt: { $gt: new Date() }, emailVerifiedAt: null, suspendedAt: null,
-  }
-  const pending = await User.findOne(filter).select('+passwordHash')
-  const matches = await bcrypt.compare(password, pending ? pending.passwordHash : await dummyPasswordHash)
-  if (!pending || !matches) throw new AppError(400, 'The verification code or credentials are invalid or expired.')
-  const user = await User.findOneAndUpdate({ ...filter, verificationExpiresAt: { $gt: new Date() } }, {
-    $set: { emailVerifiedAt: new Date(), verificationHash: null, verificationExpiresAt: null },
-  }, { returnDocument: 'after' })
-  if (!user) throw new AppError(400, 'The verification code or credentials are invalid or expired.')
-  respondWithSession(response, user, 200, 'Email verified.')
 })
 
 export const getCurrentUser = (request, response) => {
