@@ -18,8 +18,4 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 }).strict()
 
-export const verifyEmailSchema = loginSchema.extend({
-  code: z.string().regex(/^[a-f0-9]{64}$/),
-}).strict()
-
 export const deleteAccountSchema = loginSchema.pick({ password: true }).strict()
