@@ -10,6 +10,7 @@ const AuthPage = lazy(() => import('./pages/AuthPage.jsx'))
 const FoundPage = lazy(() => import('./pages/FoundPage.jsx'))
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx'))
 const LostPage = lazy(() => import('./pages/LostPage.jsx'))
+const MatchedPage = lazy(() => import('./pages/MatchedPage.jsx'))
 import './App.css'
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/lost" element={<LostPage />} />
             <Route path="/found" element={<FoundPage />} />
+            <Route path="/matched" element={<MatchedPage />} />
             <Route path="/claimed" element={<ProtectedRoute><ClaimedItemsPage /></ProtectedRoute>} />
             <Route path="/my-reports" element={<ProtectedRoute><MyReportsPage /></ProtectedRoute>} />
             <Route path="/claims" element={<ProtectedRoute><ClaimRequestsPage /></ProtectedRoute>} />
