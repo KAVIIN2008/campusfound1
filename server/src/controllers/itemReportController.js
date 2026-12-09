@@ -5,6 +5,7 @@ import ItemReport from '../models/ItemReport.js'
 import ItemPhoto from '../models/ItemPhoto.js'
 import { AppError } from '../utils/AppError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
+import { buildItemMatches } from '../services/itemMatching.js'
 
 function serializeReport(report) {
   return {
@@ -103,6 +104,51 @@ export const listPublicItemReports = asyncHandler(async (request, response) => {
         hasPreviousPage: page > 1,
       },
     },
+  })
+})
+
+
+function serializeMatchedReport(report) {
+  return {
+    id: report._id.toString(),
+    type: report.type,
+    name: report.name,
+    category: report.category,
+    description: report.type === 'FOUND'
+      ? 'Identifying details are reserved for claim review.'
+      : report.description,
+    location: report.location,
+    image: report.photo ? `/api/items/photos/${report.photo}` : null,
+    imageAlt: report.name ? `Photo of ${report.name}` : 'Item photo',
+    reportedAt: report.reportedAt,
+    status: report.status,
+    createdAt: report.createdAt,
+    updatedAt: report.updatedAt,
+  }
+}
+
+export const listAutomaticItemMatches = asyncHandler(async (_request, response) => {
+  response.set('Cache-Control', 'no-store')
+  const reports = await ItemReport.find({
+    type: { $in: ['LOST', 'FOUND'] },
+    status: 'OPEN',
+    hiddenAt: null,
+  })
+    .select('_id owner type name category description location photo reportedAt status createdAt updatedAt hiddenAt')
+    .lean()
+
+  const matches = buildItemMatches(reports).map((match) => ({
+    id: match.id,
+    score: match.score,
+    matchedOn: match.matchedOn,
+    lost: serializeMatchedReport(match.lost),
+    found: serializeMatchedReport(match.found),
+  }))
+
+  response.json({
+    success: true,
+    message: 'Automatically matched lost and found reports were retrieved.',
+    data: { matches },
   })
 })
 
