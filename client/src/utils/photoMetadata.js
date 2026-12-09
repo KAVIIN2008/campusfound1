@@ -137,18 +137,18 @@ export async function readPhotoMetadata(file) {
   return parseExifBuffer(await file.arrayBuffer())
 }
 
-export async function reverseGeocode(latitude, longitude) {
+export async function reverseGeocode(latitude, longitude, { approximate = false } = {}) {
   const url = new URL('https://photon.komoot.io/reverse')
-  url.searchParams.set('lat', String(latitude))
-  url.searchParams.set('lon', String(longitude))
-  const response = await fetch(url, { headers: { Accept: 'application/json' } })
+  url.searchParams.set('lat', String(approximate ? latitude.toFixed(3) : latitude))
+  url.searchParams.set('lon', String(approximate ? longitude.toFixed(3) : longitude))
+  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
   if (!response.ok) throw new Error('The photo GPS was read, but its place name could not be looked up.')
   const result = await response.json()
   const place = result.features?.[0]?.properties
   if (!place) throw new Error('The photo GPS was read, but no readable address was found.')
   return [
     place.name,
-    place.housenumber && place.street ? `${place.housenumber} ${place.street}` : place.street,
+    approximate ? null : (place.housenumber && place.street ? `${place.housenumber} ${place.street}` : place.street),
     place.suburb || place.district,
     place.city || place.town || place.village,
     place.state,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, RotateCcw, Trash2, Upload } from 'lucide-react'
+import FoundReportCamera from './FoundReportCamera.jsx'
 import ModalDialog from './ModalDialog.jsx'
 import { createMyItemReport, uploadItemPhoto } from '../api/itemReports.js'
 import { readPhotoMetadata, reverseGeocode } from '../utils/photoMetadata.js'
@@ -21,7 +22,10 @@ function FoundReportModal({ categories, onClose, onCreated }) {
     location: '',
     foundAt: '',
   })
-  const cameraInputRef = useRef(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const submissionPending = useRef(false)
+  const editedFields = useRef(new Set())
   const fileInputRef = useRef(null)
   const metadataRequestRef = useRef(0)
 
@@ -29,10 +33,24 @@ function FoundReportModal({ categories, onClose, onCreated }) {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
   }, [previewUrl])
 
-  const handleImageChange = async (event) => {
+  const applySuggestion = (name, value) => {
+    if (editedFields.current.has(name)) return
+    setConfirmed(false)
+    setForm(current => ({ ...current, [name]: value }))
+  }
+
+  const localTime = () => {
+    const now = new Date()
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 19)
+  }
+
+  const handleImageChange = (event) => {
     const [file] = event.target.files ?? []
     event.target.value = ''
-    if (!file) return
+    if (file) void selectImage(file)
+  }
+
+  const selectImage = async (file, captured = false) => {
     if (/\.hei[cf]$/i.test(file.name) || /^image\/hei[cf](?:-sequence)?$/i.test(file.type)) {
       setImageError('HEIC and HEIF are unsupported. Export a JPEG and enter the location and time manually if metadata is missing.')
       return
@@ -42,68 +60,108 @@ function FoundReportModal({ categories, onClose, onCreated }) {
       return
     }
 
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current)
-      return URL.createObjectURL(file)
-    })
+    setCameraOpen(false)
+    setConfirmed(false)
+    setPreviewUrl(URL.createObjectURL(file))
     const metadataRequest = ++metadataRequestRef.current
     setImage(file)
     setImageError('')
     setReportError('')
     setMetadataMessage('')
     setMetadataStatus('reading')
-    setForm((current) => ({ ...current, location: '', foundAt: '' }))
+    applySuggestion('location', '')
+    applySuggestion('foundAt', localTime())
+
+    if (captured) {
+      setMetadataStatus('idle')
+      setMetadataMessage('Device time was suggested. Edit it to match when the item was found.')
+      return
+    }
 
     try {
       const metadata = await readPhotoMetadata(file)
       if (metadataRequest !== metadataRequestRef.current) return
       if (metadata.capturedAt) {
-        setForm((current) => ({ ...current, foundAt: metadata.capturedAt }))
+        applySuggestion('foundAt', metadata.capturedAt)
       }
       if (metadata.hasGps) {
         setMetadataStatus('geocoding')
         const address = await reverseGeocode(metadata.latitude, metadata.longitude)
         if (metadataRequest !== metadataRequestRef.current) return
-        setForm((current) => ({ ...current, location: address.slice(0, 160) }))
+        applySuggestion('location', address.slice(0, 160))
         setMetadataStatus('complete')
         setMetadataMessage(metadata.capturedAt
           ? 'Photo address and capture time were filled automatically.'
-          : 'Photo address was filled. Enter the found date and time manually.')
+          : 'Photo address was filled. Review the suggested device time.')
       } else if (metadata.capturedAt) {
         setMetadataStatus('partial')
         setMetadataMessage('Photo time was filled, but GPS data is missing. Enter the found location manually.')
       } else {
         setMetadataStatus('missing')
-        setMetadataMessage('This photo has no GPS or capture time metadata. Enter both fields manually.')
+        setMetadataMessage('Review the suggested device time and enter the found location.')
       }
     } catch (error) {
       if (metadataRequest !== metadataRequestRef.current) return
       setMetadataStatus('missing')
-      setMetadataMessage(error.message)
+      setMetadataMessage(error.message + ' Review the suggested device time.')
     }
   }
 
   const clearImage = () => {
     metadataRequestRef.current += 1
     setImage(null)
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current)
-      return ''
-    })
+    setPreviewUrl('')
+    setConfirmed(false)
     setImageError('')
     setMetadataStatus('idle')
     setMetadataMessage('')
-    setForm((current) => ({ ...current, location: '', foundAt: '' }))
   }
 
   const handleFieldChange = (event) => {
     const { name, value } = event.target
+    editedFields.current.add(name)
+    setConfirmed(false)
     setForm((current) => ({ ...current, [name]: value }))
   }
 
+  const suggestLocation = () => {
+    if (!navigator.geolocation) {
+      setMetadataMessage('Device location is unavailable. Enter a campus landmark manually.')
+      return
+    }
+    const request = ++metadataRequestRef.current
+    setConfirmed(false)
+    setMetadataStatus('geocoding')
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      if (request !== metadataRequestRef.current) return
+      try {
+        if (coords.accuracy > 150) throw new Error('Device location is too imprecise.')
+        const location = await reverseGeocode(coords.latitude, coords.longitude, { approximate: true })
+        if (request !== metadataRequestRef.current) return
+        applySuggestion('location', location.slice(0, 160))
+        setMetadataStatus('complete')
+        setMetadataMessage('Review the location and use a campus building or landmark if possible.')
+      } catch {
+        if (request !== metadataRequestRef.current) return
+        setMetadataStatus('missing')
+        setMetadataMessage('A nearby place could not be found. Enter a campus landmark manually.')
+      }
+    }, () => {
+      if (request !== metadataRequestRef.current) return
+      setMetadataStatus('missing')
+      setMetadataMessage('Device location was denied or unavailable. Enter a campus landmark manually.')
+    }, { timeout: 8000, maximumAge: 0 })
+  }
+
+  const metadataPending = metadataStatus === 'reading' || metadataStatus === 'geocoding'
+  const validForm = form.name.trim().length >= 2 && form.category && form.description.trim().length >= 3
+    && form.location.trim().length >= 2 && Number.isFinite(new Date(form.foundAt).getTime())
+  const canSubmit = image && confirmed && validForm && !isSubmitting && !metadataPending && !cameraOpen
+
   const handleSubmit = async (event) => {
     event.preventDefault()
-    if (!image || isSubmitting) return
+    if (!canSubmit || submissionPending.current) return
+    submissionPending.current = true
     setIsSubmitting(true)
     setReportError('')
     try {
@@ -122,6 +180,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
     } catch (error) {
       setReportError(error.message || 'The found report could not be saved. Please try again.')
     } finally {
+      submissionPending.current = false
       setIsSubmitting(false)
     }
   }
@@ -131,21 +190,23 @@ function FoundReportModal({ categories, onClose, onCreated }) {
       className="found-report-modal"
       backdropClassName="found-report-modal-backdrop"
       title="Report a found item"
-      description="Add the original geotagged JPEG photo. Its address and capture time will be filled automatically when available."
+      description="Take or choose a JPEG photo, then review the details before submitting."
       onClose={onClose}
     >
       <form className="found-report-form" onSubmit={handleSubmit}>
         <section className="found-report-photo" aria-labelledby="found-report-photo-heading">
           <div className="found-report-section-heading">
-            <h3 id="found-report-photo-heading">Geotagged item photo</h3>
-            <p>Use the original camera JPEG (up to 10 MB). Screenshots and shared copies may lose EXIF metadata.</p>
+            <h3 id="found-report-photo-heading">Item photo</h3>
+            <p>Choose a JPEG up to 10 MB or take a photo.</p>
           </div>
 
-          {image ? (
+          {cameraOpen ? (
+            <FoundReportCamera onCancel={() => setCameraOpen(false)} onCapture={file => void selectImage(file, true)} />
+          ) : image ? (
             <div className="found-report-preview">
               <img src={previewUrl} alt={`Preview of ${image.name}`} />
               <div className="found-report-image-actions">
-                <button type="button" onClick={() => cameraInputRef.current?.click()} aria-label="Retake photo">
+                <button type="button" onClick={() => setCameraOpen(true)} aria-label="Retake photo">
                   <RotateCcw aria-hidden="true" /> Retake
                 </button>
                 <button type="button" onClick={() => fileInputRef.current?.click()}>
@@ -158,7 +219,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
             </div>
           ) : (
             <div className="found-report-photo-actions">
-              <button type="button" onClick={() => cameraInputRef.current?.click()}>
+              <button type="button" onClick={() => setCameraOpen(true)}>
                 <Camera aria-hidden="true" /> Take a photo
               </button>
               <button type="button" onClick={() => fileInputRef.current?.click()}>
@@ -167,9 +228,8 @@ function FoundReportModal({ categories, onClose, onCreated }) {
             </div>
           )}
 
-          <input ref={cameraInputRef} className="found-report-file-input" type="file" accept="image/jpeg" capture="environment" aria-label="Take or retake a geotagged JPEG photo" tabIndex={-1} onChange={handleImageChange} />
           <input ref={fileInputRef} className="found-report-file-input" type="file" accept="image/jpeg" aria-label="Choose a geotagged JPEG photo" tabIndex={-1} onChange={handleImageChange} />
-          <p className="found-report-help">If your camera does not save GPS metadata, you can enter the address and time manually.</p>
+          <p className="found-report-help">Review the suggested time and enter the location manually or use the device location.</p>
           {imageError && <p className="found-report-error" role="alert">{imageError}</p>}
           {metadataStatus === 'reading' && <p className="found-report-help" role="status">Reading photo metadata…</p>}
           {metadataStatus === 'geocoding' && <p className="found-report-help" role="status">Looking up the photo address…</p>}
@@ -179,7 +239,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
         <div className="found-report-fields">
           <label>
             Item name
-            <input className="campus-text-control" name="name" type="text" autoComplete="off" maxLength={100} required value={form.name} onChange={handleFieldChange} />
+            <input className="campus-text-control" name="name" type="text" minLength={2} autoComplete="off" maxLength={100} required value={form.name} onChange={handleFieldChange} />
           </label>
           <label>
             Category
@@ -192,11 +252,12 @@ function FoundReportModal({ categories, onClose, onCreated }) {
           </label>
           <label className="found-report-field-full">
             Description
-            <textarea className="campus-text-control" name="description" rows="3" maxLength={1000} required value={form.description} onChange={handleFieldChange} />
+            <textarea className="campus-text-control" name="description" minLength={3} rows="3" maxLength={1000} required value={form.description} onChange={handleFieldChange} />
           </label>
           <label>
             Where was it found?
-            <input className="campus-text-control" name="location" type="text" autoComplete="off" maxLength={160} required value={form.location} onChange={handleFieldChange} placeholder="Filled from photo GPS when available" />
+            <input className="campus-text-control" name="location" type="text" minLength={2} autoComplete="off" maxLength={160} required value={form.location} onChange={handleFieldChange} placeholder="Campus building or landmark" />
+            <button type="button" disabled={metadataPending} onClick={suggestLocation}>Use device location</button>
           </label>
           <label>
             Date and time found
@@ -205,10 +266,14 @@ function FoundReportModal({ categories, onClose, onCreated }) {
         </div>
 
         <p className="found-report-backend-note">
-          The original photo is processed to read EXIF first, then re-encoded without embedded GPS metadata before upload. GPS coordinates are sent to the OpenStreetMap-based Photon service to look up the readable address.
+          The original photo is processed to read EXIF first, then re-encoded without embedded GPS metadata before upload. Photo GPS or approximate device coordinates are sent to the OpenStreetMap-based Photon service to look up a readable place.
         </p>
+        <label>
+          <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
+          I reviewed the photo and report details.
+        </label>
         {reportError && <p className="found-report-error" role="alert">{reportError}</p>}
-        <button className="found-report-submit" type="submit" disabled={!image || isSubmitting || metadataStatus === 'reading' || metadataStatus === 'geocoding'}>
+        <button className="found-report-submit" type="submit" disabled={!canSubmit}>
           {isSubmitting ? 'Saving report…' : 'Submit found report'}
         </button>
       </form>

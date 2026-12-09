@@ -1648,3 +1648,5 @@
   background: #f0ece3;
   font-size: 12px;
 }
+
+.found-report-preview video { width: 100%; max-height: 20rem; object-fit: contain; }
