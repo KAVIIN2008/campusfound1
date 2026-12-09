@@ -6,11 +6,9 @@ import './AuthPages.css'
 
 function AuthPage({ mode }) {
   const isRegister = mode === 'register'
-  const { user, isLoading, isSubmitting, error, login, register, verifyEmail, clearError } = useAuth()
+  const { user, isLoading, isSubmitting, error, login, register, clearError } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [verificationPending, setVerificationPending] = useState(false)
-  const [code, setCode] = useState('')
   const [formError, setFormError] = useState('')
   const [form, setForm] = useState({
     fullName: '',
@@ -32,23 +30,15 @@ function AuthPage({ mode }) {
   const handleSubmit = async (event) => {
     event.preventDefault()
     setFormError('')
-    if (isRegister && !verificationPending && new TextEncoder().encode(form.password).length > 72) {
+    if (isRegister && new TextEncoder().encode(form.password).length > 72) {
       setFormError('Password must be at most 72 UTF-8 bytes.')
       return
     }
     try {
-      let result
-      if (verificationPending) {
-        result = await verifyEmail({ email: form.email, password: form.password, code: code.trim() })
-      } else if (isRegister) {
-        result = await register(form)
+      if (isRegister) {
+        await register(form)
       } else {
-        result = await login({ email: form.email, password: form.password })
-      }
-
-      if (result?.verificationRequired) {
-        setVerificationPending(true)
-        return
+        await login({ email: form.email, password: form.password })
       }
 
       const destination = location.state?.from?.pathname || '/'
@@ -72,7 +62,7 @@ function AuthPage({ mode }) {
           </p>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {isRegister && !verificationPending && (
+            {isRegister && (
               <>
                 <label>
                   Full name
@@ -100,7 +90,6 @@ function AuthPage({ mode }) {
               Email address
               <input
                 name="email"
-                readOnly={verificationPending}
                 type="email"
                 autoComplete="email"
                 maxLength={254}
@@ -123,21 +112,11 @@ function AuthPage({ mode }) {
               />
               {isRegister && <span className="auth-field-help">Use at least 8 characters and at most 72 UTF-8 bytes.</span>}
             </label>
-            {verificationPending && (
-              <>
-                <p role="status">Enter the verification code sent to your email.</p>
-                <label>
-                  Verification code
-                  <input value={code} onChange={event => setCode(event.target.value)} autoComplete="one-time-code" required />
-                </label>
-                <button type="button" onClick={() => { setVerificationPending(false); setCode(''); setFormError(''); clearError() }}>Start over</button>
-              </>
-            )}
             {(formError || error) && (
               <p className="auth-error" role="alert">{formError || error}</p>
             )}
             <button className="auth-submit" type="submit" disabled={isSubmitting}>
-              {verificationPending ? (isSubmitting ? 'Verifying…' : 'Verify email') : isSubmitting
+              {isSubmitting
                 ? (isRegister ? 'Creating account…' : 'Signing in…')
                 : (isRegister ? 'Create account' : 'Login')}
             </button>
