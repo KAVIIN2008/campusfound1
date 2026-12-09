@@ -754,7 +754,7 @@ test('item photo upload rejects unauthenticated, invalid-content, and oversized 
 test('caps the number of unused photos per user', async () => {
   const agent = request.agent(app)
   const csrfToken = await getCsrfToken(agent)
-  await postWithCsrf(agent, '/api/auth/login', { email: faculty.email, password: faculty.password }, csrfToken).expect(200)
+  await registerUser(agent, { ...student, email: "photo-quota@example.com" }, csrfToken)
   const jpeg = await sharp({ create: { width: 3, height: 2, channels: 3, background: 'black' } }).jpeg().toBuffer()
   const upload = () => agent.post('/api/items/photos').set('Origin', origin)
     .set('X-CSRF-Token', csrfToken).set('Content-Type', 'image/jpeg').send(jpeg)
