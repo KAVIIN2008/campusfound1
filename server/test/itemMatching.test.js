@@ -33,6 +33,7 @@ test('scores a plausible lost/found pair using name, category, description and l
   assert.ok(result.score >= 58)
   assert.ok(result.matchedOn.includes('item name'))
   assert.ok(result.matchedOn.includes('category'))
+  assert.equal(result.matchedOn.includes('description'), false)
 })
 
 test('does not match unrelated items or different categories', () => {
