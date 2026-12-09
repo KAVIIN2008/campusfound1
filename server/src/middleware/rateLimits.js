@@ -30,3 +30,5 @@ export const itemVisionAccountLimit = limit(60 * minute, 12, {
   keyGenerator: request => request.authUser.id,
 })
 export const itemVisionServiceLimit = limit(minute, 24, { keyGenerator: () => 'item-vision' })
+
+export const publicMatchingLimit = limit(minute, 30)

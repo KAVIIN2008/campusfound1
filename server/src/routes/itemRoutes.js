@@ -1,6 +1,6 @@
 import { claimSubmissionSchema, claimQuestionSchema, claimAnswerSchema, claimApprovalSchema } from '../validators/claimValidator.js'
 import { flagReport } from './moderationRoutes.js'
-import { abuseFlagLimit, itemVisionAccountLimit, itemVisionServiceLimit, photoUploadLimit } from '../middleware/rateLimits.js'
+import { abuseFlagLimit, itemVisionAccountLimit, itemVisionServiceLimit, photoUploadLimit, publicMatchingLimit } from '../middleware/rateLimits.js'
 import express, { Router } from 'express'
 import {
   createItemReport,
@@ -67,7 +67,7 @@ function validateQuery(schema) {
 }
 
 router.get('/', validateQuery(publicItemReportQuerySchema), listPublicItemReports)
-router.get('/matched', listAutomaticItemMatches)
+router.get('/matched', publicMatchingLimit, listAutomaticItemMatches)
 router.get('/photos/:photoId', getPublicItemPhoto)
 
 router.use(requireAuth)

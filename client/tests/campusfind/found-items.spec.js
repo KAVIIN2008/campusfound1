@@ -261,3 +261,85 @@ test.describe('Found Items', () => {
     })
   })
 })
+
+test('Found camera and opt-in AI preserve edits and upload only after review', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    window.testCameraStops = 0
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 32
+      const context = canvas.getContext('2d')
+      context.fillStyle = 'blue'
+      context.fillRect(0, 0, 32, 32)
+      const stream = canvas.captureStream(10)
+      const frames = setInterval(() => context.fillRect(0, 0, 32, 32), 100)
+      for (const track of stream.getTracks()) {
+        const stop = track.stop.bind(track)
+        track.stop = () => {
+          clearInterval(frames)
+          window.testCameraStops += 1
+          stop()
+        }
+        track.requestFrame()
+      }
+      return stream
+    }
+  })
+  await registerThroughUi(page)
+  await page.goto('/found')
+  const attempts = { analyze: 0, upload: 0, reports: 0 }
+  await page.route('**/api/items/photos/analyze', async route => {
+    attempts.analyze += 1
+    if (attempts.analyze === 1) {
+      await route.fulfill({ status: 503, json: { message: 'Enter the item details manually.' } })
+      return
+    }
+    await route.fulfill({
+      json: { success: true, data: { name: 'Blue backpack', category: 'Bags', description: 'Two zippers', color: 'Blue', brand: null } },
+    })
+  })
+  await page.route('**/api/items/photos', route => {
+    attempts.upload += 1
+    return route.continue()
+  })
+  await page.route('**/api/items', route => {
+    if (route.request().method() === 'POST') attempts.reports += 1
+    return route.continue()
+  })
+  await page.getByRole('button', { name: 'Report Found Item' }).click()
+  const dialog = page.getByRole('dialog')
+  const capture = dialog.getByRole('button', { name: 'Capture photo' })
+  await dialog.getByRole('button', { name: 'Take a photo' }).click()
+  await expect(dialog.getByLabel('Live camera preview')).toBeVisible()
+  await capture.click()
+  await expect(dialog.getByRole('img', { name: /preview/i })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.testCameraStops)).toBeGreaterThanOrEqual(1)
+  await dialog.getByRole('button', { name: 'Retake photo' }).click()
+  await capture.click()
+
+  const name = dialog.getByLabel('Item name')
+  await name.fill('My edited backpack')
+  await expect(dialog.getByLabel('Date and time found')).not.toHaveValue('')
+  expect(attempts).toEqual({ analyze: 0, upload: 0, reports: 0 })
+  const analyze = dialog.getByRole('button', { name: 'Analyze with OpenAI' })
+  await analyze.click()
+  await expect(dialog.getByText('Enter the item details manually.', { exact: true })).toBeVisible()
+  await analyze.click()
+  await expect(dialog.getByLabel('Category')).toHaveValue('Bags')
+  await expect(dialog.getByLabel('Description')).toHaveValue('Two zippers\nColor: Blue')
+  await expect(name).toHaveValue('My edited backpack')
+  await dialog.getByLabel('Where was it found?').fill('Library entrance')
+  const submit = dialog.getByRole('button', { name: 'Submit found report' })
+  const review = dialog.getByRole('checkbox', { name: 'I reviewed the photo and report details.' })
+  await expect(submit).toBeDisabled()
+  await review.check()
+  await dialog.getByLabel('Where was it found?').fill('Library first floor')
+  await expect(review).not.toBeChecked()
+  await expect(submit).toBeDisabled()
+  expect(attempts).toEqual({ analyze: 2, upload: 0, reports: 0 })
+  await review.check()
+  await submit.evaluate(button => { button.click(); button.click() })
+  await expect(dialog).toBeHidden()
+  expect(attempts).toEqual({ analyze: 2, upload: 1, reports: 1 })
+})

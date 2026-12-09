@@ -136,7 +136,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
       }
       if (metadata.hasGps) {
         setMetadataStatus('geocoding')
-        const address = await reverseGeocode(metadata.latitude, metadata.longitude)
+        const address = await reverseGeocode(metadata.latitude, metadata.longitude, { approximate: true })
         if (metadataRequest !== metadataRequestRef.current) return
         applySuggestion('location', address.slice(0, 160))
         setMetadataStatus('complete')
@@ -327,7 +327,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
         </div>
 
         <p className="found-report-backend-note">
-          The original photo is processed to read EXIF first, then re-encoded without embedded GPS metadata before upload. Photo GPS or approximate device coordinates are sent to the OpenStreetMap-based Photon service to look up a readable place.
+          The original photo is processed to read EXIF first, then re-encoded without embedded GPS metadata before upload. Approximate photo or device coordinates are sent to the OpenStreetMap-based Photon service to look up a readable place.
         </p>
         <label>
           <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
