@@ -45,6 +45,24 @@ export function getFoundItems(options = {}) {
   return getPublicItemReports({ ...options, type: 'FOUND' })
 }
 
+export async function getAutomaticItemMatches({ signal } = {}) {
+  const response = await fetch('/api/items/matched', {
+    method: 'GET',
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+    signal,
+  })
+  const result = await readJson(response)
+  if (!Array.isArray(result.data?.matches)) {
+    throw new Error('The matched items response was incomplete. Please try again.')
+  }
+  return result.data.matches.map((match) => ({
+    ...match,
+    lost: formatPublicReport(match.lost),
+    found: formatPublicReport(match.found),
+  }))
+}
+
 export function formatPublicReport(report) {
   const reportedAt = report.reportedAt || report.createdAt
   const date = new Date(reportedAt)
