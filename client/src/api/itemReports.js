@@ -127,6 +127,26 @@ async function prepareJpegForUpload(file) {
   }
 }
 
+export async function analyzeItemPhoto(file, signal) {
+  const photo = await prepareJpegForUpload(file)
+  if (photo.size > 2 * 1024 * 1024) throw new Error('The prepared photo is too large for AI analysis.')
+  const csrfToken = await getCsrfToken()
+  const response = await fetch('/api/items/photos/analyze', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'X-CSRF-Token': csrfToken,
+      'X-Item-Vision-Consent': 'yes',
+      Accept: 'application/json',
+    },
+    body: photo,
+    signal,
+  })
+  invalidateCsrfToken(response.status, csrfToken)
+  return (await readJson(response)).data
+}
+
 export async function uploadItemPhoto(file) {
   const csrfToken = await getCsrfToken()
   const photo = await prepareJpegForUpload(file)

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, RotateCcw, Trash2, Upload } from 'lucide-react'
 import FoundReportCamera from './FoundReportCamera.jsx'
 import ModalDialog from './ModalDialog.jsx'
-import { createMyItemReport, uploadItemPhoto } from '../api/itemReports.js'
+import { analyzeItemPhoto, createMyItemReport, uploadItemPhoto } from '../api/itemReports.js'
 import { readPhotoMetadata, reverseGeocode } from '../utils/photoMetadata.js'
 
 const maximumImageSize = 10 * 1024 * 1024
@@ -23,6 +23,10 @@ function FoundReportModal({ categories, onClose, onCreated }) {
     foundAt: '',
   })
   const [cameraOpen, setCameraOpen] = useState(false)
+  const [analysisPending, setAnalysisPending] = useState(false)
+  const [analysisMessage, setAnalysisMessage] = useState('')
+  const analysisRequest = useRef(null)
+  const visionFields = useRef(new Set())
   const [confirmed, setConfirmed] = useState(false)
   const submissionPending = useRef(false)
   const editedFields = useRef(new Set())
@@ -32,6 +36,51 @@ function FoundReportModal({ categories, onClose, onCreated }) {
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
   }, [previewUrl])
+
+  useEffect(() => () => analysisRequest.current?.abort(), [])
+
+  const resetAnalysis = () => {
+    analysisRequest.current?.abort()
+    analysisRequest.current = null
+    setAnalysisPending(false)
+    setAnalysisMessage('')
+    for (const field of visionFields.current) applySuggestion(field, '')
+    visionFields.current.clear()
+  }
+
+  const analyze = async () => {
+    if (!image || analysisRequest.current) return
+    const request = new AbortController()
+    analysisRequest.current = request
+    setAnalysisPending(true)
+    setAnalysisMessage('')
+    setConfirmed(false)
+    try {
+      const details = await analyzeItemPhoto(image, request.signal)
+      if (request.signal.aborted) return
+      const applyVisionField = (field, value) => {
+        if (!value || editedFields.current.has(field)) return
+        visionFields.current.add(field)
+        applySuggestion(field, value)
+      }
+      applyVisionField('name', details.name)
+      if (categories.includes(details.category)) applyVisionField('category', details.category)
+      const description = [
+        details.description,
+        details.color && 'Color: ' + details.color,
+        details.brand && 'Visible brand: ' + details.brand,
+      ].filter(Boolean).join('\n')
+      applyVisionField('description', description)
+      setAnalysisMessage('Review the suggestions and correct any details that are inaccurate.')
+    } catch (error) {
+      if (!request.signal.aborted) setAnalysisMessage(error.message || 'Enter the item details manually.')
+    } finally {
+      if (analysisRequest.current === request) {
+        analysisRequest.current = null
+        setAnalysisPending(false)
+      }
+    }
+  }
 
   const applySuggestion = (name, value) => {
     if (editedFields.current.has(name)) return
@@ -60,6 +109,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
       return
     }
 
+    resetAnalysis()
     setCameraOpen(false)
     setConfirmed(false)
     setPreviewUrl(URL.createObjectURL(file))
@@ -108,6 +158,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
   }
 
   const clearImage = () => {
+    resetAnalysis()
     metadataRequestRef.current += 1
     setImage(null)
     setPreviewUrl('')
@@ -156,7 +207,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
   const metadataPending = metadataStatus === 'reading' || metadataStatus === 'geocoding'
   const validForm = form.name.trim().length >= 2 && form.category && form.description.trim().length >= 3
     && form.location.trim().length >= 2 && Number.isFinite(new Date(form.foundAt).getTime())
-  const canSubmit = image && confirmed && validForm && !isSubmitting && !metadataPending && !cameraOpen
+  const canSubmit = image && confirmed && validForm && !isSubmitting && !metadataPending && !cameraOpen && !analysisPending
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -235,6 +286,16 @@ function FoundReportModal({ categories, onClose, onCreated }) {
           {metadataStatus === 'geocoding' && <p className="found-report-help" role="status">Looking up the photo address…</p>}
           {metadataMessage && <p className={metadataStatus === 'complete' ? 'found-report-gps-success' : 'found-report-error'} role="status">{metadataMessage}</p>}
         </section>
+
+        {image && !cameraOpen && (
+          <div>
+            <p className="found-report-help">Choose Analyze with OpenAI to send this photo to OpenAI for suggestions. You can enter details yourself instead.</p>
+            <button type="button" onClick={analyze} disabled={analysisPending || isSubmitting}>
+              {analysisPending ? 'Analyzing photo…' : 'Analyze with OpenAI'}
+            </button>
+            {analysisMessage && <p role="status">{analysisMessage}</p>}
+          </div>
+        )}
 
         <div className="found-report-fields">
           <label>

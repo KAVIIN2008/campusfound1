@@ -25,3 +25,8 @@ export const photoUploadLimit = limit(minute, 8, {
 export const abuseFlagLimit = limit(15 * minute, 10, {
   keyGenerator: request => request.authUser.id,
 })
+
+export const itemVisionAccountLimit = limit(60 * minute, 12, {
+  keyGenerator: request => request.authUser.id,
+})
+export const itemVisionServiceLimit = limit(minute, 24, { keyGenerator: () => 'item-vision' })

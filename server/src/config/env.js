@@ -9,6 +9,8 @@ const environmentSchema = z.object({
   CLIENT_URLS: z.string().optional(),
   MONGODB_URI: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters long.'),
+  ITEM_VISION_API_KEY: z.string().trim().optional(),
+  ITEM_VISION_MODEL: z.string().trim().min(1).default('gpt-4.1-mini'),
   JWT_EXPIRES_IN: z.string().regex(/^\d+[smhd]$/, 'JWT_EXPIRES_IN must be a duration such as 1h or 15m.').default('1h'),
 })
 
@@ -47,6 +49,8 @@ export const env = {
   ].map((url) => new URL(url).origin))],
   clientUrl: new URL(parsedEnvironment.data.CLIENT_URL).origin,
   mongoUri: parsedEnvironment.data.MONGODB_URI,
+  itemVisionApiKey: settings.ITEM_VISION_API_KEY,
+  itemVisionModel: settings.ITEM_VISION_MODEL,
   jwtSecret: parsedEnvironment.data.JWT_SECRET,
   jwtExpiresIn: parsedEnvironment.data.JWT_EXPIRES_IN,
   jwtCookieMaxAge: (() => {

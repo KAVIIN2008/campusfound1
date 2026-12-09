@@ -1,6 +1,6 @@
 import { claimSubmissionSchema, claimQuestionSchema, claimAnswerSchema, claimApprovalSchema } from '../validators/claimValidator.js'
 import { flagReport } from './moderationRoutes.js'
-import { abuseFlagLimit, photoUploadLimit } from '../middleware/rateLimits.js'
+import { abuseFlagLimit, itemVisionAccountLimit, itemVisionServiceLimit, photoUploadLimit } from '../middleware/rateLimits.js'
 import express, { Router } from 'express'
 import {
   createItemReport,
@@ -17,6 +17,7 @@ import {
   updateItemReportStatusSchema,
 } from '../validators/itemReportValidator.js'
 import { AppError } from '../utils/AppError.js'
+import { analyzeItemPhoto } from '../controllers/itemVisionController.js'
 import { getPublicItemPhoto, uploadItemPhoto } from '../controllers/itemPhotoController.js'
 import {
   approveClaimRequest,
@@ -70,6 +71,7 @@ router.get('/matched', listAutomaticItemMatches)
 router.get('/photos/:photoId', getPublicItemPhoto)
 
 router.use(requireAuth)
+router.post('/photos/analyze', verifyCsrf, itemVisionAccountLimit, itemVisionServiceLimit, express.raw({ type: 'image/jpeg', limit: '2mb', inflate: false }), analyzeItemPhoto)
 router.post('/photos', verifyCsrf, photoUploadLimit, express.raw({ type: 'image/jpeg', limit: '10mb' }), uploadItemPhoto)
 router.get('/mine', listMyItemReports)
 router.get('/claimed/mine', listMyClaimedItems)
