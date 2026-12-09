@@ -44,9 +44,6 @@ const userSchema = new mongoose.Schema(
       default: null,
       select: false,
     },
-    emailVerifiedAt: { type: Date, default: null },
-    verificationHash: { type: String, default: null, select: false },
-    verificationExpiresAt: { type: Date, default: null, select: false },
     sessionVersion: { type: Number, default: 0 },
     dataWriteVersion: { type: Number, default: 0, select: false },
     suspendedAt: { type: Date, default: null },
@@ -64,8 +61,6 @@ const userSchema = new mongoose.Schema(
         delete result.sessionVersion
         delete result.dataWriteVersion
         delete result.passwordHash
-        delete result.verificationHash
-        delete result.verificationExpiresAt
         delete result.__v
         return result
       },
