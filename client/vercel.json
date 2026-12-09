@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://lost-and-found-3hd0.onrender.com/api/:path*"
+      "destination": "https://campusfound1-api.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
