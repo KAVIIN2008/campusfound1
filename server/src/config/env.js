@@ -4,8 +4,6 @@ import { z } from 'zod'
 const environmentSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   CAMPUS_EMAIL_DOMAINS: z.string().optional(),
-  VERIFICATION_WEBHOOK_URL: z.string().url().refine(value => value.startsWith('https://')).optional(),
-  VERIFICATION_WEBHOOK_SECRET: z.string().min(32).optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   CLIENT_URL: z.string().url(),
   CLIENT_URLS: z.string().optional(),
@@ -16,8 +14,6 @@ const environmentSchema = z.object({
 
 const parsedEnvironment = environmentSchema.safeParse({
   ...process.env,
-  VERIFICATION_WEBHOOK_URL: process.env.VERIFICATION_WEBHOOK_URL || undefined,
-  VERIFICATION_WEBHOOK_SECRET: process.env.VERIFICATION_WEBHOOK_SECRET || undefined,
 })
 
 if (!parsedEnvironment.success) {
@@ -28,10 +24,6 @@ if (!parsedEnvironment.success) {
 }
 
 const settings = parsedEnvironment.data
-if ((settings.NODE_ENV === 'production' || settings.VERIFICATION_WEBHOOK_URL) &&
-    (!settings.VERIFICATION_WEBHOOK_URL || !settings.VERIFICATION_WEBHOOK_SECRET)) {
-  throw new Error('Configure VERIFICATION_WEBHOOK_URL and VERIFICATION_WEBHOOK_SECRET')
-}
 const campusEmailDomains = (settings.CAMPUS_EMAIL_DOMAINS || '').split(',').map(domain => domain.trim().toLowerCase()).filter(Boolean)
 if (campusEmailDomains.some(domain => !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain))) {
   throw new Error('CAMPUS_EMAIL_DOMAINS must contain comma-separated domain names')
@@ -39,8 +31,6 @@ if (campusEmailDomains.some(domain => !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(doma
 
 export const env = {
   campusEmailDomains,
-  verificationWebhookUrl: settings.VERIFICATION_WEBHOOK_URL,
-  verificationWebhookSecret: settings.VERIFICATION_WEBHOOK_SECRET,
   nodeEnv: parsedEnvironment.data.NODE_ENV,
   port: parsedEnvironment.data.PORT,
   clientOrigins: [...new Set([
