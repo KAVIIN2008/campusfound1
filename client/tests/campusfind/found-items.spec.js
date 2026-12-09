@@ -264,6 +264,14 @@ test.describe('Found Items', () => {
 
 test('Found camera and opt-in AI preserve edits and upload only after review', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.context().grantPermissions(['geolocation'])
+  await page.context().setGeolocation({ latitude: 10.91278, longitude: 76.98745, accuracy: 20 })
+  await page.route('https://photon.komoot.io/reverse?*', async route => {
+    const url = new URL(route.request().url())
+    expect(url.searchParams.get('lat')).toBe('10.913')
+    expect(url.searchParams.get('lon')).toBe('76.987')
+    await route.fulfill({ json: { features: [{ properties: { name: 'Campus Library' } }] } })
+  })
   await page.addInitScript(() => {
     window.testCameraStops = 0
     navigator.mediaDevices.getUserMedia = async () => {
@@ -329,6 +337,8 @@ test('Found camera and opt-in AI preserve edits and upload only after review', a
   await expect(dialog.getByLabel('Category')).toHaveValue('Bags')
   await expect(dialog.getByLabel('Description')).toHaveValue('Two zippers\nColor: Blue')
   await expect(name).toHaveValue('My edited backpack')
+  await dialog.getByRole('button', { name: 'Use device location' }).click()
+  await expect(dialog.getByLabel('Where was it found?')).toHaveValue('Campus Library')
   await dialog.getByLabel('Where was it found?').fill('Library entrance')
   const submit = dialog.getByRole('button', { name: 'Submit found report' })
   const review = dialog.getByRole('checkbox', { name: 'I reviewed the photo and report details.' })

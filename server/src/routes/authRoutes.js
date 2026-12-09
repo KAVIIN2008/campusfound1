@@ -28,7 +28,7 @@ function validateBody(schema) {
   }
 }
 
-router.get('/google', csrfLimit, googleAvailability)
+router.get('/google', googleAvailability)
 router.post('/google/start', loginIpLimit, verifyCsrf, startGoogleFlow('login'))
 router.get('/google/callback', loginIpLimit, completeGoogleFlow)
 router.post('/google/delete/start', loginIpLimit, verifyCsrf, requireAuth, startGoogleFlow('delete'))

@@ -14,6 +14,7 @@ process.env.JWT_EXPIRES_IN = '1h'
 process.env.PORT = '5000'
 process.env.GOOGLE_CLIENT_ID = 'test-google-client'
 process.env.GOOGLE_CLIENT_SECRET = 'test-fixture-secret'
+process.env.ITEM_VISION_API_KEY = 'fixture-vision-key'
 
 let app
 let User
@@ -1069,4 +1070,33 @@ test('rejects malformed CSRF cookie types with a controlled response', async () 
     .set('X-CSRF-Token', 'a'.repeat(64))
     .send({ email: student.email, password: student.password })
     .expect(403)
+})
+
+test('AI analysis requires authentication, CSRF and consent and never stores the photo', async (t) => {
+  const agent = request.agent(app)
+  const csrf = await getCsrfToken(agent)
+  await registerUser(agent, { ...student, email: 'vision-fixture@example.com' }, csrf)
+  const jpeg = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'blue' } })
+    .withExif({ IFD0: { Copyright: 'must not leave CampusFind' } }).jpeg().toBuffer()
+  const photoCount = await ItemPhoto.countDocuments()
+  const path = '/api/items/photos/analyze'
+  const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/responses')
+    const body = JSON.parse(options.body)
+    const image = Buffer.from(body.input[0].content[0].image_url.split(',')[1], 'base64')
+    assert.equal((await sharp(image).metadata()).exif, undefined)
+    return Response.json({ output: [{ type: 'message', content: [{
+      type: 'output_text',
+      text: JSON.stringify({ name: 'Blue backpack', category: 'Bags', color: 'Blue', description: null, brand: null }),
+    }] }] })
+  })
+  await request(app).post(path).set('Content-Type', 'image/jpeg').send(jpeg).expect(401)
+  await agent.post(path).set('Content-Type', 'image/jpeg').send(jpeg).expect(403)
+  const analyze = () => agent.post(path).set('Origin', origin).set('X-CSRF-Token', csrf).set('Content-Type', 'image/jpeg')
+  await analyze().send(jpeg).expect(400)
+  assert.equal(provider.mock.callCount(), 0)
+  const response = await analyze().set('X-Item-Vision-Consent', 'yes').send(jpeg).expect(200)
+  assert.equal(response.body.data.category, 'Bags')
+  assert.equal(provider.mock.callCount(), 1)
+  assert.equal(await ItemPhoto.countDocuments(), photoCount)
 })

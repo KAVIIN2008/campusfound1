@@ -4,6 +4,7 @@ import process from 'node:process'
 // Set test-only environment before importing application configuration.
 // This process never reads or uses the production Atlas URI.
 process.env.NODE_ENV = 'test'
+process.env.CAMPUSFIND_ISOLATED_E2E = 'true'
 process.env.CLIENT_URL = 'http://127.0.0.1:5173'
 process.env.JWT_SECRET = 'campusfind-e2e-only-secret-never-use-in-production'
 process.env.JWT_EXPIRES_IN = '1h'
