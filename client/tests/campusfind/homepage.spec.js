@@ -27,7 +27,7 @@ test.describe('Homepage and navigation', () => {
   test('main navigation opens the Matched page', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Matched', exact: true }).click()
-    await expect(page).toHaveURL(/\\/matched$/)
+    await expect(page).toHaveURL(/\/matched$/)
     await expect(page.getByRole('heading', { name: 'Lost meets found.' })).toBeVisible()
   })
 
