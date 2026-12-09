@@ -188,12 +188,6 @@ export async function registerThroughUi(page, role = 'STUDENT') {
 
   await page.getByRole('button', { name: 'Create account' }).click()
 
-  await expect(page.getByLabel('Verification code')).toBeVisible()
-  const message = await page.request.get('http://127.0.0.1:5000/__qa/mail', { params: { email: user.email } })
-  expect(message.ok()).toBe(true)
-  await page.getByLabel('Verification code').fill((await message.json()).code)
-  await page.getByRole('button', { name: 'Verify email' }).click()
-
   await expect(page).toHaveURL(/\/$/)
 
   return user
