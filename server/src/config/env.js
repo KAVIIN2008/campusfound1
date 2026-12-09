@@ -24,6 +24,14 @@ if (!parsedEnvironment.success) {
 }
 
 const settings = parsedEnvironment.data
+const publicExampleSecrets = new Set([
+  'replace-this-with-a-random-secret-at-least-32-characters',
+  'test-only-secret-with-more-than-thirty-two-characters',
+  'campusfind-e2e-only-secret-never-use-in-production',
+])
+if (settings.NODE_ENV === 'production' && publicExampleSecrets.has(settings.JWT_SECRET.trim())) {
+  throw new Error('JWT_SECRET must not use a public example value in production.')
+}
 const campusEmailDomains = (settings.CAMPUS_EMAIL_DOMAINS || '').split(',').map(domain => domain.trim().toLowerCase()).filter(Boolean)
 if (campusEmailDomains.some(domain => !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain))) {
   throw new Error('CAMPUS_EMAIL_DOMAINS must contain comma-separated domain names')
