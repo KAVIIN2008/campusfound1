@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth.js'
 import { ArrowLeftRight, MapPin, RefreshCw, Search } from 'lucide-react'
 import Navbar from '../components/Navbar.jsx'
 import campusBg from '../assets/campus-background.webp'
-import { getAutomaticItemMatches } from '../api/itemReports.js'
+import { getAutomaticItemMatches, submitItemClaim } from '../api/itemReports.js'
+const LostItemDetailsModal = lazy(() => import('../components/LostItemDetailsModal.jsx'))
+const FoundItemDetailsModal = lazy(() => import('../components/FoundItemDetailsModal.jsx'))
 import './LostPage.css'
 import './MatchedPage.css'
 
-function MatchedReportPanel({ report, label, variant }) {
+function MatchedReportPanel({ report, label, variant, onSelect }) {
   return (
     <article className={`matched-report-panel matched-report-panel--${variant}`}>
       <div className="matched-report-label">{label}</div>
@@ -32,16 +36,40 @@ function MatchedReportPanel({ report, label, variant }) {
           <span>{report.location}</span>
         </div>
         <p className="matched-report-date">Reported {report.reportedDate}</p>
+        <button className="matched-view-report" type="button" onClick={() => onSelect(report)}>
+          View report details
+        </button>
       </div>
     </article>
   )
 }
 
 function MatchedPage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
   const [matches, setMatches] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadCount, setReloadCount] = useState(0)
+  const [selectedLostItem, setSelectedLostItem] = useState(null)
+  const [selectedFoundItem, setSelectedFoundItem] = useState(null)
+  const [isSubmittingClaim, setIsSubmittingClaim] = useState(false)
+  const [claimMessage, setClaimMessage] = useState('')
+  const [claimError, setClaimError] = useState('')
+
+  async function handleClaimItem(details) {
+    if (!selectedFoundItem || !user || isSubmittingClaim) return
+    setIsSubmittingClaim(true)
+    setClaimError('')
+    try {
+      await submitItemClaim(selectedFoundItem.id, details)
+      setClaimMessage('Your request has been sent. The reporter will review it from their account.')
+    } catch (requestError) {
+      setClaimError(requestError.message)
+    } finally {
+      setIsSubmittingClaim(false)
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -156,8 +184,12 @@ function MatchedPage() {
                   </div>
 
                   <div className="matched-pair-grid">
-                    <MatchedReportPanel report={match.lost} label="Lost report" variant="lost" />
-                    <MatchedReportPanel report={match.found} label="Found report" variant="found" />
+                    <MatchedReportPanel report={match.lost} label="Lost report" variant="lost" onSelect={setSelectedLostItem} />
+                    <MatchedReportPanel report={match.found} label="Found report" variant="found" onSelect={(item) => {
+                      setClaimMessage('')
+                      setClaimError('')
+                      setSelectedFoundItem(item)
+                    }} />
                   </div>
 
                   <div className="matched-pair-reasons">
@@ -177,6 +209,28 @@ function MatchedPage() {
           </p>
         </section>
       </main>
+
+      {selectedLostItem && (
+        <Suspense fallback={<div className="modal-loading-fallback" role="status">Loading item details…</div>}>
+          <LostItemDetailsModal item={selectedLostItem} onClose={() => setSelectedLostItem(null)} />
+        </Suspense>
+      )}
+
+      {selectedFoundItem && (
+        <Suspense fallback={<div className="modal-loading-fallback" role="status">Loading item details…</div>}>
+          <FoundItemDetailsModal
+            key={selectedFoundItem.id}
+            item={selectedFoundItem}
+            onClose={() => setSelectedFoundItem(null)}
+            isAuthenticated={Boolean(user)}
+            onClaim={handleClaimItem}
+            onLogin={() => navigate('/login')}
+            isSubmittingClaim={isSubmittingClaim}
+            claimMessage={claimMessage}
+            claimError={claimError}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }
