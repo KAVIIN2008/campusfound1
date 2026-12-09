@@ -8,6 +8,7 @@ import { getAutomaticItemMatches, submitItemClaim } from '../api/itemReports.js'
 const LostItemDetailsModal = lazy(() => import('../components/LostItemDetailsModal.jsx'))
 const FoundItemDetailsModal = lazy(() => import('../components/FoundItemDetailsModal.jsx'))
 import './LostPage.css'
+import './FoundPage.css'
 import './MatchedPage.css'
 
 function MatchedReportPanel({ report, label, variant, onSelect }) {
