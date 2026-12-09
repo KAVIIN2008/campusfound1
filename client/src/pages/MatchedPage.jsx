@@ -45,12 +45,12 @@ function MatchedPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setIsLoading(true)
-    setError('')
-
     getAutomaticItemMatches({ signal: controller.signal })
       .then((result) => {
-        if (!controller.signal.aborted) setMatches(result)
+        if (!controller.signal.aborted) {
+          setMatches(result)
+          setError('')
+        }
       })
       .catch((requestError) => {
         if (!controller.signal.aborted) {
@@ -86,7 +86,11 @@ function MatchedPage() {
             <button
               className="matched-refresh-button"
               type="button"
-              onClick={() => setReloadCount((count) => count + 1)}
+              onClick={() => {
+                setIsLoading(true)
+                setError('')
+                setReloadCount((count) => count + 1)
+              }}
               disabled={isLoading}
             >
               <RefreshCw aria-hidden="true" />
@@ -118,7 +122,11 @@ function MatchedPage() {
             <div className="lost-empty-state" role="alert">
               <h3>Matched items could not be loaded.</h3>
               <p>{error}</p>
-              <button type="button" onClick={() => setReloadCount((count) => count + 1)}>
+              <button type="button" onClick={() => {
+                setIsLoading(true)
+                setError('')
+                setReloadCount((count) => count + 1)
+              }}>
                 Try again
               </button>
             </div>
