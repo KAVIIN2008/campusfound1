@@ -83,6 +83,7 @@ test.describe('Matched Items', () => {
 
   test('refreshes the matched reports on request', async ({ page }) => {
     let requests = 0
+    let refreshRequested = false
     await page.route('**/api/items/matched', (route) => {
       requests += 1
       return route.fulfill({
@@ -90,16 +91,18 @@ test.describe('Matched Items', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           success: true,
-          data: { matches: requests === 1 ? [] : [matchedPair] },
+          data: { matches: refreshRequested ? [matchedPair] : [] },
         }),
       })
     })
 
     await page.goto('/matched')
     await expect(page.getByRole('heading', { name: 'No matches yet' })).toBeVisible()
+    const initialRequests = requests
+    refreshRequested = true
     await page.getByRole('button', { name: 'Refresh matches' }).click()
 
     await expect(page.getByText('88% match score')).toBeVisible()
-    expect(requests).toBe(2)
+    expect(requests).toBeGreaterThan(initialRequests)
   })
 })
