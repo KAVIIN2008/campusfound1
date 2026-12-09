@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
@@ -662,7 +663,7 @@ test('authenticated photo upload attaches a sanitized JPEG to the public lost-it
     password: student.password,
   }, csrfToken).expect(200)
 
-  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9])
+  const jpeg = await sharp({ create: { width: 3, height: 2, channels: 3, background: 'black' } }).withExif({ IFD0: { Copyright: 'private fixture metadata' } }).jpeg().toBuffer()
   const upload = await agent.post('/api/items/photos')
     .set('Origin', origin)
     .set('X-CSRF-Token', csrfToken)
@@ -693,7 +694,10 @@ test('authenticated photo upload attaches a sanitized JPEG to the public lost-it
     .get(`/api/items/photos/${photoId}`)
     .expect(200)
   assert.equal(imageResponse.headers['content-type'], 'image/jpeg')
-  assert.deepEqual(imageResponse.body, jpeg)
+  const metadata = await sharp(imageResponse.body).metadata()
+  assert.equal(metadata.format, 'jpeg')
+  assert.equal(metadata.width, 3)
+  assert.equal(metadata.exif, undefined)
 
   const storedPhoto = await ItemPhoto.findById(photoId)
   assert.ok(storedPhoto.usedAt instanceof Date)
@@ -730,6 +734,13 @@ test('item photo upload rejects unauthenticated, invalid-content, and oversized 
     .send(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
     .expect(400)
 
+  await agent.post('/api/items/photos')
+    .set('Origin', origin)
+    .set('X-CSRF-Token', csrfToken)
+    .set('Content-Type', 'image/jpeg')
+    .send(Buffer.from([0xff, 0xd8, 0xff, 0xd9]))
+    .expect(415)
+
   const oversized = await agent.post('/api/items/photos')
     .set('Origin', origin)
     .set('X-CSRF-Token', csrfToken)
@@ -743,8 +754,8 @@ test('item photo upload rejects unauthenticated, invalid-content, and oversized 
 test('caps the number of unused photos per user', async () => {
   const agent = request.agent(app)
   const csrfToken = await getCsrfToken(agent)
-  await postWithCsrf(agent, '/api/auth/login', { email: student.email, password: student.password }, csrfToken).expect(200)
-  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9])
+  await postWithCsrf(agent, '/api/auth/login', { email: faculty.email, password: faculty.password }, csrfToken).expect(200)
+  const jpeg = await sharp({ create: { width: 3, height: 2, channels: 3, background: 'black' } }).jpeg().toBuffer()
   const upload = () => agent.post('/api/items/photos').set('Origin', origin)
     .set('X-CSRF-Token', csrfToken).set('Content-Type', 'image/jpeg').send(jpeg)
   for (let index = 0; index < 5; index += 1) await upload().expect(201)

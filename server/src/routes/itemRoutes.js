@@ -72,7 +72,7 @@ router.get('/photos/:photoId', getPublicItemPhoto)
 
 router.use(requireAuth)
 router.post('/photos/analyze', verifyCsrf, itemVisionAccountLimit, itemVisionServiceLimit, express.raw({ type: 'image/jpeg', limit: '2mb', inflate: false }), analyzeItemPhoto)
-router.post('/photos', verifyCsrf, photoUploadLimit, express.raw({ type: 'image/jpeg', limit: '10mb' }), uploadItemPhoto)
+router.post('/photos', verifyCsrf, photoUploadLimit, express.raw({ type: 'image/jpeg', limit: '10mb', inflate: false }), uploadItemPhoto)
 router.get('/mine', listMyItemReports)
 router.get('/claimed/mine', listMyClaimedItems)
 router.get('/claims/received', listReceivedClaimRequests)
