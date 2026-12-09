@@ -928,3 +928,49 @@ test('rejects oversized JSON and newly registered passwords longer than 72 UTF-8
   }, token).expect(400)
   assert.ok(invalidPassword.body.errors.some(error => error.field === 'password' && /72 UTF-8 bytes/.test(error.message)))
 })
+
+
+test('public matched endpoint pairs similar open reports without changing statuses or exposing found identifying details', async () => {
+  const lostOwner = await User.findOne({ email: student.email })
+  const foundOwner = await User.findOne({ email: 'faculty@example.com' })
+  assert.ok(lostOwner)
+  assert.ok(foundOwner)
+
+  const [lost, found] = await ItemReport.create([
+    {
+      owner: lostOwner._id,
+      type: 'LOST',
+      name: 'Cobalt Nebula tablet',
+      category: 'Electronics',
+      description: 'Cobalt Nebula tablet with an ORCHID sticker and a cracked corner.',
+      location: 'Orchid courtyard',
+      status: 'OPEN',
+    },
+    {
+      owner: foundOwner._id,
+      type: 'FOUND',
+      name: 'Nebula cobalt tablet',
+      category: 'Electronics',
+      description: 'ORCHID sticker on the rear and a cracked corner; serial number 8842 is private.',
+      location: 'Courtyard near Orchid block',
+      status: 'OPEN',
+    },
+  ])
+
+  const response = await request(app).get('/api/items/matched').expect(200)
+  const pair = response.body.data.matches.find(
+    (match) => match.lost.id === lost.id && match.found.id === found.id,
+  )
+
+  assert.ok(pair)
+  assert.ok(pair.score >= 58)
+  assert.equal(pair.lost.status, 'OPEN')
+  assert.equal(pair.found.status, 'OPEN')
+  assert.equal(pair.found.description, 'Identifying details are reserved for claim review.')
+  assert.equal('owner' in pair.lost, false)
+  assert.equal('owner' in pair.found, false)
+  assert.doesNotMatch(JSON.stringify(pair), /serial number 8842/i)
+
+  const storedReports = await ItemReport.find({ _id: { $in: [lost._id, found._id] } }).lean()
+  assert.ok(storedReports.every((report) => report.status === 'OPEN'))
+})
