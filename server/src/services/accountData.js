@@ -32,9 +32,9 @@ export function deleteReport(filter) {
   })
 }
 
-export function deleteAccount(accountId, passwordHash) {
+export function deleteAccount(accountId, credentialFilter) {
   return mongoose.connection.transaction(async (session) => {
-    const user = await User.deleteOne({ _id: accountId, passwordHash, role: { $ne: 'ADMIN' } }, { session })
+    const user = await User.deleteOne({ _id: accountId, ...credentialFilter, role: { $ne: 'ADMIN' } }, { session })
     if (!user.deletedCount) throw new AppError(409, 'This account could not be deleted.')
 
     const reports = await ItemReport.find({ owner: accountId }).select('_id').lean().session(session)

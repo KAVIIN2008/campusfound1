@@ -23,6 +23,11 @@ export function errorHandler(error, request, response, _next) {
     return
   }
 
+  if (error?.type === 'encoding.unsupported') {
+    response.status(415).json({ success: false, message: 'This request body encoding is not supported.' })
+    return
+  }
+
   if (error?.type === 'entity.parse.failed') {
     response.status(400).json({
       success: false,

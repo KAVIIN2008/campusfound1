@@ -87,6 +87,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout: () => endSession('/logout', 'POST', {}),
+    deleteGoogleAccount: () => endSession('/google/delete', 'DELETE'),
     deleteAccount: (password) => endSession('/me', 'DELETE', { password }),
     clearError,
   }), [user, isLoading, isSubmitting, error, login, register, endSession, clearError])

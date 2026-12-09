@@ -22,13 +22,14 @@ function safeUser(user) {
     fullName: user.fullName,
     email: user.email,
     role: user.role,
+    authProvider: user.googleSubject ? 'google' : 'password',
     profileImageUrl: user.profileImageUrl || '',
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   }
 }
 
-function createSessionToken(user) {
+export function createSessionToken(user) {
   return jwt.sign({ sessionVersion: user.sessionVersion }, env.jwtSecret, {
     algorithm: 'HS256',
     subject: user.id,
@@ -89,9 +90,9 @@ export const register = asyncHandler(async (request, response) => {
 export const login = asyncHandler(async (request, response) => {
   const { email, password } = request.validatedBody
   const user = await User.findOne({ email }).select('+passwordHash')
-  const passwordMatches = await bcrypt.compare(password, user ? user.passwordHash : await dummyPasswordHash)
+  const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? await dummyPasswordHash)
 
-  if (!user || !passwordMatches) throw new AppError(401, 'Email or password is incorrect.')
+  if (!user?.passwordHash || !passwordMatches) throw new AppError(401, 'Email or password is incorrect.')
 
   if (user.suspendedAt) throw new AppError(403, 'This account is suspended.')
   respondWithSession(response, user, 200, 'Signed in successfully.')
@@ -120,10 +121,10 @@ export const logout = asyncHandler(async (request, response) => {
 export const deleteOwnAccount = asyncHandler(async (request, response) => {
   if (request.authUser.role === 'ADMIN') throw new AppError(403, 'Contact another administrator to remove this account.')
   const user = await User.findById(request.authUser._id).select('+passwordHash')
-  if (!user || !await bcrypt.compare(request.validatedBody.password, user.passwordHash)) {
+  if (!user?.passwordHash || !await bcrypt.compare(request.validatedBody.password, user.passwordHash)) {
     throw new AppError(401, 'The password is incorrect.')
   }
-  await deleteAccount(user._id, user.passwordHash)
+  await deleteAccount(user._id, { passwordHash: user.passwordHash })
   clearAuthCookies(response)
   response.json({ success: true, data: null })
 })

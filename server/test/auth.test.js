@@ -1,4 +1,6 @@
 import sharp from 'sharp'
+import { createHash } from 'node:crypto'
+import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
@@ -10,6 +12,8 @@ process.env.CLIENT_URLS = 'http://localhost:4173'
 process.env.JWT_SECRET = 'test-only-secret-with-more-than-thirty-two-characters'
 process.env.JWT_EXPIRES_IN = '1h'
 process.env.PORT = '5000'
+process.env.GOOGLE_CLIENT_ID = 'test-google-client'
+process.env.GOOGLE_CLIENT_SECRET = 'test-fixture-secret'
 
 let app
 let User
@@ -754,7 +758,7 @@ test('item photo upload rejects unauthenticated, invalid-content, and oversized 
 test('caps the number of unused photos per user', async () => {
   const agent = request.agent(app)
   const csrfToken = await getCsrfToken(agent)
-  await registerUser(agent, { ...student, email: "photo-quota@example.com" }, csrfToken)
+  await registerUser(agent, { ...student, email: 'photo-quota@example.com' }, csrfToken)
   const jpeg = await sharp({ create: { width: 3, height: 2, channels: 3, background: 'black' } }).jpeg().toBuffer()
   const upload = () => agent.post('/api/items/photos').set('Origin', origin)
     .set('X-CSRF-Token', csrfToken).set('Content-Type', 'image/jpeg').send(jpeg)
@@ -984,4 +988,85 @@ test('public matched endpoint pairs similar open reports without changing status
 
   const storedReports = await ItemReport.find({ _id: { $in: [lost._id, found._id] } }).lean()
   assert.ok(storedReports.every((report) => report.status === 'OPEN'))
+})
+
+test('Google login and deletion bind state, PKCE, identity and the local account', async (t) => {
+  const { publicKey, privateKey } = await generateKeyPair('RS256')
+  const key = { ...await exportJWK(publicKey), kid: 'fixture', alg: 'RS256' }
+  const codes = new Map()
+  const originalFetch = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    switch (String(url)) {
+      case 'https://www.googleapis.com/oauth2/v3/certs':
+        return Response.json({ keys: [key] })
+      case 'https://oauth2.googleapis.com/token': {
+        const code = options.body.get('code')
+        const entry = codes.get(code)
+        codes.delete(code)
+        if (!entry) return new Response(null, { status: 400 })
+        assert.equal(options.body.get('redirect_uri'), origin + '/api/auth/google/callback')
+        assert.equal(createHash('sha256').update(options.body.get('code_verifier')).digest('base64url'), entry.challenge)
+        return Response.json({ id_token: entry.token })
+      }
+      default:
+        return originalFetch(url, options)
+    }
+  })
+
+  async function begin(agent, csrf, path = '/api/auth/google/start') {
+    const start = await postWithCsrf(agent, path, {}, csrf).expect(200)
+    const url = new URL(start.body.data.url)
+    assert.equal(url.origin, 'https://accounts.google.com')
+    assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
+    assert.ok(start.headers['set-cookie'][0].includes('HttpOnly'))
+    return url.searchParams
+  }
+
+  let counter = 0
+  async function complete(agent, flow, { subject = 'student-from-google', email = 'google-student@gmail.com', ...claims } = {}) {
+    const code = 'fixture-' + ++counter
+    const token = await new SignJWT({ email, email_verified: true, nonce: flow.get('nonce'), ...claims })
+      .setProtectedHeader({ alg: 'RS256', kid: 'fixture' })
+      .setIssuer('https://accounts.google.com').setAudience('test-google-client')
+      .setSubject(subject).setIssuedAt().setExpirationTime('2 minutes').sign(privateKey)
+    codes.set(code, { token, challenge: flow.get('code_challenge') })
+    return agent.get('/api/auth/google/callback').query({ code, state: flow.get('state') }).expect(303)
+  }
+
+  const agent = request.agent(app)
+  const csrf = await getCsrfToken(agent)
+  await agent.post('/api/auth/google/start').expect(403)
+  const first = await begin(agent, csrf)
+  await agent.get('/api/auth/google/callback').query({ code: 'fixture', state: 'wrong-state' })
+    .expect(303).expect('Location', origin + '/login?google=failed')
+  assert.equal((await complete(agent, first, { email_verified: false })).headers.location, origin + '/login?google=failed')
+  await agent.get('/api/auth/me').expect(401)
+
+  await User.create({ fullName: 'Existing password student', email: 'no-link@gmail.com', role: 'STUDENT', passwordHash: 'fixture-hash' })
+  assert.equal((await complete(agent, await begin(agent, csrf), { email: 'no-link@gmail.com' })).headers.location, origin + '/login?google=failed')
+  assert.equal((await User.findOne({ email: 'no-link@gmail.com' })).googleSubject, undefined)
+
+  assert.equal((await complete(agent, await begin(agent, csrf))).headers.location, origin + '/')
+  const profile = (await agent.get('/api/auth/me').expect(200)).body.data.user
+  assert.equal(profile.role, 'STUDENT')
+  assert.equal(profile.authProvider, 'google')
+  assert.equal(profile.googleSubject, undefined)
+  await postWithCsrf(agent, '/api/auth/login', { email: profile.email, password: student.password }, csrf).expect(401)
+
+  const destroy = () => agent.delete('/api/auth/google/delete').set('Origin', origin).set('X-CSRF-Token', csrf)
+  await destroy().expect(403)
+  const path = '/api/auth/google/delete/start'
+  assert.equal((await complete(agent, await begin(agent, csrf, path), { subject: 'wrong-account' })).headers.location, origin + '/account?google=failed')
+  assert.equal((await complete(agent, await begin(agent, csrf, path))).headers.location, origin + '/account?google=verified')
+  await destroy().expect(200)
+  assert.equal(await User.exists({ _id: profile.id }), null)
+  await agent.get('/api/auth/me').expect(401)
+})
+
+test('rejects malformed CSRF cookie types with a controlled response', async () => {
+  await request(app).post('/api/auth/login').set('Origin', origin)
+    .set('Cookie', 'campusfind_csrf=' + encodeURIComponent('j:{"unexpected":true}'))
+    .set('X-CSRF-Token', 'a'.repeat(64))
+    .send({ email: student.email, password: student.password })
+    .expect(403)
 })

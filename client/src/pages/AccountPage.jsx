@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, CheckCircle2, ClipboardList, Handshake, MapPin, PackageSearch, Plus, Search, X } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { createMyItemReport, deleteMyItemReport, getMyItemReports, updateMyItemReportStatus } from '../api/itemReports.js'
+import { startGoogleSignIn } from '../auth/authApi.js'
 import { useAuth } from '../auth/useAuth.js'
 import Navbar from '../components/Navbar.jsx'
 import UserProfileSummary from '../components/UserProfileSummary.jsx'
@@ -32,7 +33,11 @@ function getStatus(report) {
 }
 
 function AccountPage() {
-  const { user, logout, deleteAccount, isSubmitting, error } = useAuth()
+  const location = useLocation()
+  const googleStatus = new URLSearchParams(location.search).get('google')
+  const [googleError, setGoogleError] = useState('')
+  const [googlePending, setGooglePending] = useState(false)
+  const { user, logout, deleteAccount, deleteGoogleAccount, isSubmitting, error } = useAuth()
   const navigate = useNavigate()
   const [deletePassword, setDeletePassword] = useState('')
   const [reports, setReports] = useState([])
@@ -129,6 +134,27 @@ function AccountPage() {
     }
   }
 
+  const handleGoogleDeletion = async () => {
+    setGoogleError('')
+    if (googleStatus === 'verified') {
+      if (!window.confirm('Permanently delete your account, reports, photos and claims?')) return
+      try {
+        await deleteGoogleAccount()
+      } catch (requestError) {
+        setGoogleError(requestError.message)
+        navigate('/account', { replace: true })
+      }
+      return
+    }
+    setGooglePending(true)
+    try {
+      await startGoogleSignIn({ forDeletion: true })
+    } catch (requestError) {
+      setGoogleError(requestError.message)
+      setGooglePending(false)
+    }
+  }
+
   const handleDeleteReport = async (report) => {
     if (!window.confirm(`Permanently delete “${report.name}” and its attached photo?`)) return
     setUpdatingReportId(report.id)
@@ -163,8 +189,17 @@ function AccountPage() {
                 {isSubmitting ? 'Signing out…' : 'Log out'}
               </button>
               {user?.role !== 'ADMIN' && (
-                <details>
+                <details open={user?.authProvider === 'google' && Boolean(googleStatus) ? true : undefined}>
                   <summary>Delete account</summary>
+                  {user?.authProvider === 'google' ? (
+                    <div className="auth-form">
+                      {googleStatus === 'failed' && <p role="alert">Google account verification failed. Try again with the same Google account.</p>}
+                      {googleError && <p role="alert">{googleError}</p>}
+                      <button type="button" disabled={isSubmitting || googlePending} onClick={handleGoogleDeletion}>
+                        {googleStatus === 'verified' ? 'Permanently delete account' : 'Verify with Google to delete account'}
+                      </button>
+                    </div>
+                  ) : (
                   <form className="auth-form" onSubmit={handleDeleteAccount}>
                     <label>Current password
                       <input type="password" required autoComplete="current-password" value={deletePassword}
@@ -172,6 +207,7 @@ function AccountPage() {
                     </label>
                     <button type="submit" disabled={isSubmitting}>Permanently delete account</button>
                   </form>
+                  )}
                 </details>
               )}
             </div>
