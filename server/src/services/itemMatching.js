@@ -8,9 +8,9 @@ function tokens(value = '') {
     String(value)
       .normalize('NFKD')
       .toLocaleLowerCase('en')
-      .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim()
-      .split(/\\s+/)
+      .split(/\s+/)
       .filter((token) => token && !STOP_WORDS.has(token)),
   )
 }
