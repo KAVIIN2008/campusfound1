@@ -6,6 +6,7 @@ import {
   createItemReport,
   deleteMyItemReport,
   listPublicItemReports,
+  listAutomaticItemMatches,
   listMyItemReports,
   updateMyItemReportStatus,
 } from '../controllers/itemReportController.js'
@@ -65,6 +66,7 @@ function validateQuery(schema) {
 }
 
 router.get('/', validateQuery(publicItemReportQuerySchema), listPublicItemReports)
+router.get('/matched', listAutomaticItemMatches)
 router.get('/photos/:photoId', getPublicItemPhoto)
 
 router.use(requireAuth)
