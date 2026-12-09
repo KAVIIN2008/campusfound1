@@ -244,6 +244,10 @@ test.describe('Found Items', () => {
       await dialog.getByLabel('Where was it found?').fill('QA Test Hall')
       await dialog.getByLabel('Date and time found').fill('2026-10-12T09:00')
 
+      await expect(dialog.getByRole('button', { name: 'Submit found report' })).toBeDisabled()
+      await dialog.getByRole('checkbox', { name: 'I reviewed the photo and report details.' }).check()
+      await expect(dialog.getByRole('button', { name: 'Submit found report' })).toBeEnabled()
+
       const submitted = page.waitForResponse(response =>
         new URL(response.url()).pathname === '/api/items' && response.request().method() === 'POST',
       )

@@ -45,7 +45,7 @@ async function registerUser(agent, details, token) {
 
 before(async () => {
   delete process.env.CAMPUS_EMAIL_DOMAINS
-  mongoServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
+  mongoServer = await MongoMemoryReplSet.create({ replSet: { args: ['--nounixsocket'], count: 1 } })
   process.env.MONGODB_URI = mongoServer.getUri()
 
   ;({ default: app } = await import('../src/app.js'))

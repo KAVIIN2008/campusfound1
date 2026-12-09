@@ -11,7 +11,7 @@ process.env.PORT = '5000'
 delete process.env.CAMPUS_EMAIL_DOMAINS
 
 const mongoServer = await MongoMemoryReplSet.create({
-  replSet: { count: 1, dbName: 'campusfind_e2e' },
+  replSet: { args: ['--nounixsocket'], count: 1, dbName: 'campusfind_e2e' },
 })
 process.env.MONGODB_URI = mongoServer.getUri('campusfind_e2e')
 
