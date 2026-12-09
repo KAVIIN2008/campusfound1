@@ -64,9 +64,7 @@ export const requireAuth = asyncHandler(async (request, _response, next) => {
   const user = await User.findById(claims.sub)
   if (!user || user.sessionVersion !== claims.sessionVersion) throw new AppError(401, 'Your session is no longer available. Please sign in again.')
 
-  if (user.suspendedAt || (!user.emailVerifiedAt && user.role !== 'ADMIN')) {
-    throw new AppError(403, 'This account is not available. Verify your email or contact campus support.')
-  }
+  if (user.suspendedAt) throw new AppError(403, 'This account is suspended.')
 
   request.authUser = user
   next()
