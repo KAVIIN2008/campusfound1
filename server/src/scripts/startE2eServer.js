@@ -4,14 +4,18 @@ import process from 'node:process'
 // Set test-only environment before importing application configuration.
 // This process never reads or uses the production Atlas URI.
 process.env.NODE_ENV = 'test'
+process.env.CAMPUSFIND_ISOLATED_E2E = 'true'
 process.env.CLIENT_URL = 'http://127.0.0.1:5173'
 process.env.JWT_SECRET = 'campusfind-e2e-only-secret-never-use-in-production'
 process.env.JWT_EXPIRES_IN = '1h'
 process.env.PORT = '5000'
+process.env.GOOGLE_CLIENT_ID = ''
+process.env.GOOGLE_CLIENT_SECRET = ''
+process.env.ITEM_VISION_API_KEY = ''
 delete process.env.CAMPUS_EMAIL_DOMAINS
 
 const mongoServer = await MongoMemoryReplSet.create({
-  replSet: { count: 1, dbName: 'campusfind_e2e' },
+  replSet: { args: ['--nounixsocket'], count: 1, dbName: 'campusfind_e2e' },
 })
 process.env.MONGODB_URI = mongoServer.getUri('campusfind_e2e')
 

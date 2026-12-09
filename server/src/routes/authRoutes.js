@@ -1,3 +1,4 @@
+import { completeGoogleFlow, deleteGoogleAccount, googleAvailability, startGoogleFlow } from '../controllers/googleAuthController.js'
 import { csrfLimit, registerLimit, loginIpLimit, loginAccountIpLimit } from '../middleware/rateLimits.js'
 import { Router } from 'express'
 import { deleteOwnAccount, getCurrentUser, issueCsrfToken, login, logout, register } from '../controllers/authController.js'
@@ -26,6 +27,12 @@ function validateBody(schema) {
     next()
   }
 }
+
+router.get('/google', googleAvailability)
+router.post('/google/start', loginIpLimit, verifyCsrf, startGoogleFlow('login'))
+router.get('/google/callback', loginIpLimit, completeGoogleFlow)
+router.post('/google/delete/start', loginIpLimit, verifyCsrf, requireAuth, startGoogleFlow('delete'))
+router.delete('/google/delete', loginIpLimit, verifyCsrf, requireAuth, deleteGoogleAccount)
 
 router.get('/csrf', csrfLimit, issueCsrfToken)
 router.post('/register', registerLimit, verifyCsrf, validateBody(registerSchema), register)

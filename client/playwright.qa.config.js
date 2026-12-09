@@ -24,6 +24,9 @@ export default defineConfig({
   use: {
     baseURL,
     browserName: 'chromium',
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+      : {},
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -44,7 +47,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'npm run dev -- --host 0.0.0.0 --port 5173 --strictPort',
+      command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
       url: baseURL,
       reuseExistingServer: false,
       timeout: 120_000,

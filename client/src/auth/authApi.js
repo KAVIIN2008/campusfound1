@@ -80,3 +80,15 @@ export async function authRequest(path, { method = 'GET', body, csrfToken } = {}
 
   return result
 }
+
+export async function startGoogleSignIn({ forDeletion = false } = {}) {
+  const csrfToken = await getCsrfToken()
+  const { data } = await authRequest(forDeletion ? '/google/delete/start' : '/google/start', {
+    method: 'POST', csrfToken,
+  })
+  const destination = new URL(data.url)
+  if (destination.origin !== 'https://accounts.google.com' || destination.pathname !== '/o/oauth2/v2/auth') {
+    throw new Error('Google returned an unexpected sign-in address.')
+  }
+  window.location.assign(destination.href)
+}

@@ -24,8 +24,15 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: true,
+      required() { return !this.googleSubject },
       select: false,
+    },
+    googleSubject: {
+      type: String,
+      unique: true,
+      sparse: true,
+      immutable: true,
+      maxlength: 255,
     },
     role: {
       type: String,
@@ -60,6 +67,7 @@ const userSchema = new mongoose.Schema(
       transform(_document, result) {
         delete result.sessionVersion
         delete result.dataWriteVersion
+        delete result.googleSubject
         delete result.passwordHash
         delete result.__v
         return result

@@ -33,16 +33,14 @@ export function scoreItemPair(lost, found) {
 
   const name = textSimilarity(lost.name, found.name)
   const category = textSimilarity(lost.category, found.category)
-  const description = textSimilarity(lost.description, found.description)
   const location = textSimilarity(lost.location, found.location)
 
-  // Require the core item identity and category to agree. Description and
-  // location provide corroboration; neither report's status is modified.
-  if (name < 0.5 || category < 0.5 || (description < 0.12 && location < 0.12)) {
+  // Only public fields can influence a public match or its score.
+  if (name < 0.5 || category < 0.5 || location < 0.12) {
     return null
   }
 
-  const score = (name * 0.35) + (category * 0.2) + (description * 0.3) + (location * 0.15)
+  const score = (name * 0.55) + (category * 0.25) + (location * 0.2)
   if (score < 0.58) return null
 
   return {

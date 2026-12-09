@@ -27,7 +27,7 @@ test('text similarity normalizes case and punctuation', () => {
   assert.equal(textSimilarity('Black-Samsung Phone', 'black samsung phone'), 1)
 })
 
-test('scores a plausible lost/found pair using name, category, description and location', () => {
+test('scores a plausible lost/found pair using public name, category and location', () => {
   const result = scoreItemPair(lost, found)
   assert.ok(result)
   assert.ok(result.score >= 58)
@@ -50,4 +50,8 @@ test('builds cross-owner matches only for OPEN reports and sorts by confidence',
   assert.equal(matches.length, 2)
   assert.ok(matches[0].score >= matches[1].score)
   assert.ok(matches.every((match) => match.lost.status === 'OPEN' && match.found.status === 'OPEN'))
+})
+
+test('private descriptions cannot affect public match inclusion or score', () => {
+  assert.deepEqual(scoreItemPair(lost, found), scoreItemPair(lost, { ...found, description: 'Different private detail' }))
 })

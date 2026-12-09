@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { authRequest, startGoogleSignIn } from '../auth/authApi.js'
 import Navbar from '../components/Navbar.jsx'
 import { useAuth } from '../auth/useAuth.js'
 import './AuthPages.css'
@@ -10,6 +11,28 @@ function AuthPage({ mode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [formError, setFormError] = useState('')
+  const [googleEnabled, setGoogleEnabled] = useState(false)
+  const [googlePending, setGooglePending] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    authRequest('/google').then(({ data }) => {
+      if (active) setGoogleEnabled(data?.enabled === true)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+
+  const googleFailed = new URLSearchParams(location.search).get('google') === 'failed'
+  async function handleGoogle() {
+    setFormError('')
+    setGooglePending(true)
+    try {
+      await startGoogleSignIn()
+    } catch (requestError) {
+      setFormError(requestError.message)
+      setGooglePending(false)
+    }
+  }
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -115,12 +138,19 @@ function AuthPage({ mode }) {
             {(formError || error) && (
               <p className="auth-error" role="alert">{formError || error}</p>
             )}
-            <button className="auth-submit" type="submit" disabled={isSubmitting}>
+            <button className="auth-submit" type="submit" disabled={isSubmitting || googlePending}>
               {isSubmitting
                 ? (isRegister ? 'Creating account…' : 'Signing in…')
                 : (isRegister ? 'Create account' : 'Login')}
             </button>
           </form>
+
+          {googleFailed && <p className="auth-error" role="alert">Google Sign-In could not be completed. If you already registered with a password, use your password to sign in.</p>}
+          {googleEnabled && (
+            <button className="auth-submit" type="button" onClick={handleGoogle} disabled={googlePending || isSubmitting}>
+              {googlePending ? 'Opening Google…' : 'Continue with Google'}
+            </button>
+          )}
 
           <p className="auth-switch">
             {isRegister ? 'Already have an account?' : 'New to CampusFind?'}{' '}

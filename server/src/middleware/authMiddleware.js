@@ -94,8 +94,10 @@ export function verifyCsrf(request, _response, next) {
   if (
     !origin
     || !env.clientOrigins.includes(origin)
-    || !cookieToken
-    || !headerToken
+    || typeof cookieToken !== 'string'
+    || typeof headerToken !== 'string'
+    || !/^[a-f0-9]{64}$/.test(cookieToken)
+    || !/^[a-f0-9]{64}$/.test(headerToken)
     || Buffer.byteLength(cookieToken) !== Buffer.byteLength(headerToken)
     || !timingSafeEqual(Buffer.from(cookieToken), Buffer.from(headerToken))
   ) {

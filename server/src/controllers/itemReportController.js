@@ -129,15 +129,15 @@ function serializeMatchedReport(report) {
 
 export const listAutomaticItemMatches = asyncHandler(async (_request, response) => {
   response.set('Cache-Control', 'no-store')
-  const reports = await ItemReport.find({
-    type: { $in: ['LOST', 'FOUND'] },
-    status: 'OPEN',
-    hiddenAt: null,
-  })
-    .select('_id owner type name category description location photo reportedAt status createdAt updatedAt hiddenAt')
+  const newestOpenReports = type => ItemReport.find({ type, status: 'OPEN', hiddenAt: null })
+    .select('_id owner type name category location photo reportedAt status createdAt updatedAt' + (type === 'LOST' ? ' description' : ''))
+    .sort({ reportedAt: -1, createdAt: -1, _id: -1 })
+    .limit(100)
     .lean()
+  const [lost, found] = await Promise.all([newestOpenReports('LOST'), newestOpenReports('FOUND')])
+  const reports = [...lost, ...found]
 
-  const matches = buildItemMatches(reports).map((match) => ({
+  const matches = buildItemMatches(reports).slice(0, 100).map((match) => ({
     id: match.id,
     score: match.score,
     matchedOn: match.matchedOn,

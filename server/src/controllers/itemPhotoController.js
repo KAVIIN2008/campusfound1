@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { withAccountWrite } from '../services/accountData.js'
 import ItemReport from '../models/ItemReport.js'
 import mongoose from 'mongoose'
@@ -16,6 +17,17 @@ export const uploadItemPhoto = asyncHandler(async (request, response) => {
     throw new AppError(415, 'The uploaded file is not a valid JPEG photo.')
   }
 
+  let jpeg
+  try {
+    jpeg = await sharp(data, { limitInputPixels: 16_000_000, failOn: 'warning' })
+      .rotate()
+      .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 85 })
+      .toBuffer()
+  } catch {
+    throw new AppError(415, 'The JPEG photo could not be decoded.')
+  }
+
   const owner = request.authUser._id
   const photo = await withAccountWrite(owner, async (session) => {
     const total = await ItemPhoto.countDocuments({ owner }).session(session)
@@ -24,7 +36,7 @@ export const uploadItemPhoto = asyncHandler(async (request, response) => {
     if (unused >= 5) {
       throw new AppError(429, 'Photo quota reached. Attach an unused photo to a report or wait for it to expire.')
     }
-    const [created] = await ItemPhoto.create([{ owner, contentType: 'image/jpeg', data }], { session })
+    const [created] = await ItemPhoto.create([{ owner, contentType: 'image/jpeg', data: jpeg }], { session })
     return created
   })
   response.status(201).json({
