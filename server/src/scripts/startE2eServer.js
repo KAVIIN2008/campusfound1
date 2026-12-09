@@ -9,6 +9,9 @@ process.env.CLIENT_URL = 'http://127.0.0.1:5173'
 process.env.JWT_SECRET = 'campusfind-e2e-only-secret-never-use-in-production'
 process.env.JWT_EXPIRES_IN = '1h'
 process.env.PORT = '5000'
+process.env.GOOGLE_CLIENT_ID = ''
+process.env.GOOGLE_CLIENT_SECRET = ''
+process.env.ITEM_VISION_API_KEY = ''
 delete process.env.CAMPUS_EMAIL_DOMAINS
 
 const mongoServer = await MongoMemoryReplSet.create({
