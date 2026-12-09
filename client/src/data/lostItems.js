@@ -1,0 +1,81 @@
+import backpackImage from '../assets/lost-backpack.svg'
+import bottleImage from '../assets/lost-bottle.svg'
+import headphonesImage from '../assets/lost-headphones.svg'
+import idCardImage from '../assets/lost-id-card.svg'
+import notebookImage from '../assets/lost-notebook.svg'
+import wristwatchImage from '../assets/lost-wristwatch.svg'
+
+export const lostItems = [
+  {
+    id: 'wireless-headphones-library',
+    name: 'Wireless Headphones',
+    category: 'Electronics',
+    location: 'North Library',
+    reportedAt: '2026-10-28',
+    reportedDate: 'Oct 28, 2026',
+    description: 'A pair of wireless over-ear headphones was reported missing near the library study area.',
+    identifyingDetails: 'Slate-colored band with soft sage ear cushions.',
+    image: headphonesImage,
+    imageAlt: 'Illustration of sage over-ear headphones',
+  },
+  {
+    id: 'backpack-student-center',
+    name: 'Black Backpack',
+    category: 'Bags',
+    location: 'Campus Canteen',
+    reportedAt: '2026-10-26',
+    reportedDate: 'Oct 26, 2026',
+    description: 'A black backpack was reported missing from the canteen seating area.',
+    identifyingDetails: 'It has two front pockets and a small tan zipper pull.',
+    image: backpackImage,
+    imageAlt: 'Illustration of a rust-colored canvas backpack',
+  },
+  {
+    id: 'campus-id',
+    name: 'Student ID Card',
+    category: 'ID Cards',
+    location: 'Block A',
+    reportedAt: '2026-10-24',
+    reportedDate: 'Oct 24, 2026',
+    description: 'A student ID card was reported missing near the Block A entrance.',
+    identifyingDetails: 'The card is in a clear sleeve with a blue clip; personal details are omitted.',
+    image: idCardImage,
+    imageAlt: 'Illustration of a generic campus identification card',
+  },
+  {
+    id: 'notebook-seminar-hall',
+    name: 'Notebook',
+    category: 'Books',
+    location: 'Seminar Hall',
+    reportedAt: '2026-10-21',
+    reportedDate: 'Oct 21, 2026',
+    description: 'A notebook was reported missing after a seminar in the main hall.',
+    identifyingDetails: 'Cream lined pages with a muted sage header and terracotta cover.',
+    image: notebookImage,
+    imageAlt: 'Illustration of an open cream-colored lined notebook',
+  },
+  {
+    id: 'headphones-garden',
+    name: 'Wristwatch',
+    category: 'Accessories',
+    location: 'Sports Ground',
+    reportedAt: '2026-10-19',
+    reportedDate: 'Oct 19, 2026',
+    description: 'A wristwatch was reported missing near the sports ground seating.',
+    identifyingDetails: 'Dark green strap with a simple cream-colored face.',
+    image: wristwatchImage,
+    imageAlt: 'Illustration of a wristwatch with a dark green strap',
+  },
+  {
+    id: 'water-bottle-gym',
+    name: 'Water Bottle',
+    category: 'Accessories',
+    location: 'Classroom',
+    reportedAt: '2026-10-16',
+    reportedDate: 'Oct 16, 2026',
+    description: 'A reusable water bottle was reported missing from a classroom.',
+    identifyingDetails: 'Pale green metal bottle with a screw cap and simple line pattern.',
+    image: bottleImage,
+    imageAlt: 'Illustration of a pale green reusable water bottle',
+  },
+]

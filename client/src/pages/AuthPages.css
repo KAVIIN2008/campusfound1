@@ -1,0 +1,902 @@
+.auth-page-shell {
+  min-height: 100vh;
+  background: var(--cream);
+}
+
+.auth-page-main {
+  display: grid;
+  min-height: calc(100vh - 82px);
+  place-items: center;
+  padding-block: 48px;
+}
+
+.auth-panel {
+  width: min(100%, 460px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  color: var(--brand-deep-teal);
+  background: rgb(255 253 248 / 94%);
+  box-shadow: 0 18px 48px rgb(27 59 63 / 9%);
+}
+
+.auth-eyebrow {
+  margin: 0 0 10px;
+  color: var(--sage);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.auth-panel h1 {
+  margin: 0;
+  color: var(--brand-deep-teal);
+  font-family: 'Manrope', 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
+  font-size: clamp(27px, 5vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.9px;
+  line-height: 1.16;
+}
+
+.auth-intro {
+  margin: 11px 0 24px;
+  color: #52615b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 7px;
+  color: #344a43;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.auth-form input,
+.auth-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  color: var(--field-text);
+  background: var(--field-background);
+  font-family: var(--field-font);
+  font-size: 14px;
+}
+
+.auth-form input:focus,
+.auth-form select:focus {
+  border-color: var(--field-focus);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--field-focus-ring);
+}
+
+.auth-field-help {
+  color: #68736e;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.auth-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e8c1b6;
+  border-radius: 9px;
+  color: #873e30;
+  background: #fcf0eb;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.auth-submit {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--brand-deep-teal);
+  border-radius: 11px;
+  color: #fff;
+  background: var(--brand-deep-teal);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #102d30;
+  transform: translateY(-1px);
+}
+
+.auth-submit:disabled {
+  opacity: 0.68;
+  cursor: wait;
+}
+
+.auth-switch {
+  margin: 20px 0 0;
+  color: #596862;
+  font-size: 12px;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--brand-terracotta);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.auth-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  color: var(--brand-deep-teal);
+  font-size: 14px;
+}
+
+.account-panel .user-profile-summary {
+  margin: 22px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #faf7f0;
+}
+
+.account-panel .auth-submit {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .auth-page-main {
+    min-height: calc(100vh - 70px);
+    padding-block: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-submit {
+    transition-duration: 0.01ms;
+  }
+}
+
+
+/* Account pages use the same Inter body text and Manrope headings as the home page. */
+.auth-page-shell {
+  --auth-heading-font: 'Manrope', 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
+  --auth-body-font: 'Inter', 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
+  font-family: var(--auth-body-font);
+}
+
+.auth-page-shell h1,
+.auth-page-shell h2,
+.auth-page-shell h3 {
+  font-family: var(--auth-heading-font);
+}
+
+.auth-page-shell button,
+.auth-page-shell input,
+.auth-page-shell select,
+.auth-page-shell textarea {
+  font-family: var(--auth-body-font);
+}
+
+.account-page-main {
+  width: min(960px, calc(100% - 48px));
+  min-height: calc(100vh - 82px);
+  margin-inline: auto;
+  padding-block: 38px 64px;
+}
+
+.account-dashboard {
+  display: grid;
+  gap: 22px;
+}
+
+.account-profile-panel {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+  align-items: center;
+  gap: 32px;
+}
+
+.account-profile-heading h1 {
+  font-size: clamp(27px, 4vw, 36px);
+}
+
+.account-panel-intro {
+  max-width: 420px;
+  margin: 12px 0 0;
+  color: #596862;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.account-profile-actions .user-profile-summary {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid #e9ded1;
+  border-radius: 14px;
+  background: rgb(250 247 240 / 92%);
+}
+
+.account-profile-actions .user-profile-name {
+  color: #173c43;
+  font-family: var(--auth-body-font);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.account-profile-actions .user-profile-email {
+  color: #68746e;
+  font-family: var(--auth-body-font);
+  font-size: 12px;
+}
+
+.account-profile-actions .user-role-badge {
+  margin-top: 3px;
+  font-family: var(--auth-body-font);
+  font-size: 9px;
+}
+
+.account-profile-actions .account-logout-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.account-reports-panel {
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid rgb(27 59 63 / 12%);
+  border-radius: 22px;
+  color: var(--brand-deep-teal);
+  background: rgb(255 253 248 / 95%);
+  box-shadow: 0 18px 48px rgb(27 59 63 / 9%);
+}
+
+.account-reports-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.account-reports-heading .auth-eyebrow {
+  margin-bottom: 7px;
+}
+
+.account-reports-heading h1,
+.account-reports-heading h2 {
+  margin: 0;
+  font-size: clamp(23px, 3vw, 29px);
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.account-reports-heading > div > p:last-child {
+  max-width: 570px;
+  margin: 9px 0 0;
+  color: #63716b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.account-add-report-button {
+  display: inline-flex;
+  min-height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid var(--brand-deep-teal);
+  border-radius: 11px;
+  color: #fff;
+  background: var(--brand-deep-teal);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.account-add-report-button:hover {
+  background: #102d30;
+  transform: translateY(-1px);
+}
+
+.account-add-report-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.account-report-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+  margin-top: 22px;
+}
+
+.account-stat-card {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 13px 14px;
+  border: 1px solid #e9e4da;
+  border-radius: 13px;
+  background: #faf8f2;
+}
+
+.account-stat-card svg {
+  width: 20px;
+  height: 20px;
+  grid-row: span 2;
+  color: #315e4b;
+}
+
+.account-stat-card strong {
+  color: #1b3b3f;
+  font-family: var(--auth-heading-font);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.account-stat-card span {
+  color: #6b7770;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.account-stat-card--lost {
+  border-color: #efd9cb;
+  background: #fff3eb;
+}
+
+.account-stat-card--lost svg {
+  color: #a45e40;
+}
+
+.account-stat-card--found {
+  border-color: #dce5d5;
+  background: #f0f4e9;
+}
+
+.account-stat-card--complete {
+  border-color: #d6e5dc;
+  background: #edf5ef;
+}
+
+.account-report-form {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid #e5dfd3;
+  border-radius: 15px;
+  background: #fbf9f4;
+}
+
+.account-report-form-heading h3 {
+  margin: 0;
+  color: #1b3b3f;
+  font-size: 17px;
+}
+
+.account-report-form-heading p {
+  margin: 5px 0 0;
+  color: #65716b;
+  font-size: 11px;
+}
+
+.account-report-form-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 16px;
+}
+
+.account-report-form-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: #344a43;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.account-report-form-fields .campus-text-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  font-size: 12px;
+}
+
+.account-report-form-fields textarea.campus-text-control {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.account-report-form-full {
+  grid-column: 1 / -1;
+}
+
+.account-report-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.account-report-form-footer > span {
+  color: #6e7872;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.account-report-form-footer .auth-submit {
+  min-width: 130px;
+  min-height: 42px;
+}
+
+.account-feedback,
+.account-success {
+  margin-top: 14px;
+}
+
+.account-success {
+  padding: 10px 12px;
+  border: 1px solid #cfe2d5;
+  border-radius: 9px;
+  color: #285c42;
+  background: #eff7f0;
+  font-size: 12px;
+}
+
+.account-report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #ece8df;
+}
+
+.account-report-filters button {
+  display: inline-flex;
+  min-height: 35px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #e8e2d8;
+  border-radius: 999px;
+  color: #596862;
+  background: #f6f3ec;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.account-report-filters button:hover {
+  border-color: #b7c8b7;
+  color: #244b3b;
+}
+
+.account-report-filters button.is-active {
+  border-color: #315e4b;
+  color: #fff;
+  background: #315e4b;
+}
+
+.account-report-filters button span {
+  display: inline-grid;
+  min-width: 19px;
+  height: 19px;
+  place-items: center;
+  border-radius: 999px;
+  color: inherit;
+  background: rgb(255 255 255 / 20%);
+  font-size: 9px;
+}
+
+.account-reports-empty {
+  display: grid;
+  min-height: 220px;
+  justify-items: center;
+  align-content: center;
+  padding: 26px 18px;
+  text-align: center;
+}
+
+.account-reports-empty-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 15px;
+  color: #315e4b;
+  background: #edf3e9;
+}
+
+.account-reports-empty-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+.account-reports-empty h3 {
+  margin: 13px 0 0;
+  color: #1b3b3f;
+  font-size: 16px;
+}
+
+.account-reports-empty p {
+  max-width: 390px;
+  margin: 7px 0 0;
+  color: #6a7770;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.account-reports-empty > button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 0 12px;
+  border: 1px solid #cbd9cb;
+  border-radius: 9px;
+  color: #315e4b;
+  background: #f1f5ed;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-reports-empty > button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.account-report-list {
+  display: grid;
+  gap: 12px;
+  padding-top: 15px;
+}
+
+.account-report-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid #e9e4da;
+  border-radius: 14px;
+  background: #fffefa;
+}
+
+.account-report-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+}
+
+.account-report-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.account-report-icon.is-lost {
+  color: #a45e40;
+  background: #fff0e7;
+}
+
+.account-report-icon.is-found {
+  color: #315e4b;
+  background: #edf3e9;
+}
+
+.account-report-main {
+  min-width: 0;
+}
+
+.account-report-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-report-type {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.account-report-type.is-lost {
+  color: #a45e40;
+}
+
+.account-report-type.is-found {
+  color: #315e4b;
+}
+
+.account-report-title-row h2,
+.account-report-title-row h3 {
+  margin: 0;
+  color: #1b3b3f;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.account-report-status {
+  display: inline-flex;
+  min-height: 25px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.account-report-status.is-pending {
+  color: #8c4e2e;
+  background: #fff0e2;
+}
+
+.account-report-status.is-complete {
+  color: #285c42;
+  background: #e9f3eb;
+}
+
+.account-report-description {
+  margin: 7px 0 0;
+  color: #626f69;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.account-report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 17px;
+  margin-top: 10px;
+}
+
+.account-report-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #78827b;
+  font-size: 9px;
+}
+
+.account-report-meta svg {
+  width: 12px;
+  height: 12px;
+  color: #6c8175;
+}
+
+.account-report-status-button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 0 10px;
+  border: 1px solid #ceddce;
+  border-radius: 8px;
+  color: #315e4b;
+  background: #f0f5ee;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-report-status-button:hover:not(:disabled) {
+  background: #e2eee2;
+}
+
+.account-report-status-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.account-report-status-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 720px) {
+  .account-page-main {
+    width: min(100% - 36px, 540px);
+    min-height: calc(100vh - 70px);
+    padding-block: 24px 42px;
+  }
+
+  .account-profile-panel {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .account-report-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-reports-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .account-reports-panel {
+    padding: 18px 15px;
+    border-radius: 17px;
+  }
+
+  .account-reports-heading {
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .account-report-form {
+    padding: 15px;
+  }
+
+  .account-report-form-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .account-report-form-full {
+    grid-column: auto;
+  }
+
+  .account-report-form-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .account-report-form-footer .auth-submit {
+    width: 100%;
+  }
+
+  .account-report-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .account-report-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .account-report-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .account-report-title-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .account-report-meta {
+    gap: 8px 12px;
+  }
+}
+
+/* Use the shared CampusFind typography tokens on authentication and account routes. */
+.auth-page-shell {
+  --auth-heading-font: var(--font-display);
+  --auth-body-font: var(--font-ui);
+}
+
+.claim-request-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #ece8df;
+}
+
+.claim-request-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #e8e2d8;
+  border-radius: 11px;
+  background: #faf8f2;
+}
+
+.claim-request-row > div:first-child {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.claim-request-row strong {
+  color: #1b3b3f;
+  font-size: 12px;
+}
+
+.claim-request-row span:not(.account-report-status) {
+  color: #6a7770;
+  font-size: 10px;
+}
+
+.claim-request-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+}
+
+.claim-request-actions button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid #ceddce;
+  border-radius: 8px;
+  color: #315e4b;
+  background: #f0f5ee;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.claim-request-actions button:last-child {
+  border-color: #ead9d0;
+  color: #985b43;
+  background: #fff4ee;
+}
+
+.claim-request-actions button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.claim-request-actions svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 520px) {
+  .claim-request-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .claim-request-actions button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+
+.account-report-photo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e5e0d6;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #f2eee6;
+}

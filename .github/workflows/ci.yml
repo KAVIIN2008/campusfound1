@@ -1,0 +1,149 @@
+name: CampusFind CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  MONGOMS_VERSION: '7.0.24'
+  MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.mongodb-binaries
+
+jobs:
+  client:
+    name: Client lint, tests, and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint client
+        run: npm run lint
+      - name: Run client tests
+        run: npm test
+      - name: Build client
+        run: npm run build
+
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+      - name: Cache MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-${{ runner.os }}-${{ runner.arch }}-${{ env.MONGOMS_VERSION }}
+      - name: Prepare MongoDB test binary
+        working-directory: server
+        run: node --input-type=module -e "import { MongoBinary } from 'mongodb-memory-server'; await MongoBinary.getPath()"
+      - name: Run server tests
+        env:
+          MONGOMS_RUNTIME_DOWNLOAD: 'false'
+        run: npm test
+
+  e2e:
+    name: CampusFind Playwright E2E and QA report
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install client dependencies
+        run: npm ci
+      - name: Install server dependencies
+        run: npm ci --prefix ../server
+      - name: Cache MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-${{ runner.os }}-${{ runner.arch }}-${{ env.MONGOMS_VERSION }}
+      - name: Prepare MongoDB test binary
+        working-directory: server
+        run: node --input-type=module -e "import { MongoBinary } from 'mongodb-memory-server'; await MongoBinary.getPath()"
+      - name: Install Chromium and Linux browser dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run isolated server integration tests for the report
+        env:
+          MONGOMS_RUNTIME_DOWNLOAD: 'false'
+        continue-on-error: true
+        run: |
+          mkdir -p test-results
+          set +e
+          npm test --prefix ../server > test-results/server-test-output.txt 2>&1
+          test_exit_code=$?
+          echo "$test_exit_code" > test-results/server-test-exit-code.txt
+          cat test-results/server-test-output.txt
+          exit 0
+      - name: Run CampusFind Playwright suite
+        id: e2e
+        env:
+          MONGOMS_RUNTIME_DOWNLOAD: 'false'
+        continue-on-error: true
+        run: npx playwright test --config=playwright.qa.config.js
+      - name: Generate CampusFind Markdown QA report
+        if: always()
+        run: node scripts/generate-test-report.mjs
+      - name: Verify generated QA report exists
+        if: always()
+        run: test -s test-results/CAMPUSFIND-TEST-REPORT.md
+      - name: Upload Playwright report, screenshots, traces and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: campusfind-qa-report
+          path: |
+            client/playwright-report/
+            client/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Fail workflow if Playwright or isolated server tests failed
+        if: always()
+        run: |
+          e2e_outcome="${{ steps.e2e.outcome }}"
+          server_exit="$(cat test-results/server-test-exit-code.txt 2>/dev/null || echo unknown)"
+          if [ "$e2e_outcome" != "success" ]; then
+            echo "Playwright E2E suite did not pass: $e2e_outcome"
+            exit 1
+          fi
+          if [ "$server_exit" != "0" ]; then
+            echo "Isolated backend tests did not pass: $server_exit"
+            exit 1
+          fi
