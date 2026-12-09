@@ -51,7 +51,6 @@ export function scoreItemPair(lost, found) {
       ...(name >= 0.5 ? ['item name'] : []),
       ...(category >= 0.5 ? ['category'] : []),
       ...(location >= 0.4 ? ['location'] : []),
-      ...(description >= 0.25 ? ['description'] : []),
     ],
   }
 }
