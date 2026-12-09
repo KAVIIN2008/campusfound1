@@ -96,21 +96,14 @@ Public search uses indexed word and phrase matching. Partial words may no
 longer match. Pagination stops after page 100. Ensure Atlas builds the new
 compound text index before routing search traffic to this release.
 
-### Email verification and moderation
+### Registration and moderation
 
-Registration returns a verification step. Users enter the emailed code and
-their password before a session cookie is issued. Codes are single-use and
-expire after 30 minutes. An unverified user can sign in with their password
-to request a fresh code. Existing general accounts verify at their next
-sign-in. Existing administrator accounts are trusted as provisioned operators.
-
-Set `CAMPUS_EMAIL_DOMAINS` to a comma-separated list of exact approved domains.
-In development, verification codes are printed to the API console. On Render
-set `VERIFICATION_WEBHOOK_URL` to an HTTPS email adapter and
-`VERIFICATION_WEBHOOK_SECRET` to a private secret of at least 32 characters.
-The adapter receives a JSON POST with `email` and `code` and the secret as a
-bearer credential. It must deliver the code to the given address and return
-2xx only on successful acceptance. Configure the adapter before deploying.
+Registration creates a Student or Faculty account and issues an authenticated
+session immediately; email OTP verification and the Resend mail adapter are
+not part of the authentication flow. To restrict registration to campus email
+addresses, optionally set `CAMPUS_EMAIL_DOMAINS` to a comma-separated list of
+exact approved domains. Leave it empty to allow any syntactically valid email
+address. This allowlist is separate from email ownership verification.
 
 Faculty is self-reported and grants no special access. Claimants' roles are
 hidden from report owners. Administrators can review recent flags with
@@ -204,6 +197,5 @@ To run the app, start a local MongoDB replica set or use a development Atlas
 database. Copy `server/.env.example` to `server/.env` if it does not exist,
 then set `MONGODB_URI` and `JWT_SECRET`. Start the API in one terminal with
 `npm --prefix server run dev` and the frontend in another with
-`npm --prefix client run dev`. In local development, read the verification
-code in the API terminal. Staging and production require the mail adapter,
-the approved frontend origins, and the production database connection.
+`npm --prefix client run dev`. Staging and production require the approved frontend origins and the production
+database connection.
