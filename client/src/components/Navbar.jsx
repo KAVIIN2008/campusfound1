@@ -20,6 +20,7 @@ const navigation = [
   { label: 'Home', to: '/' },
   { label: 'Lost Items', to: '/lost' },
   { label: 'Found Items', to: '/found' },
+  { label: 'Matched', to: '/matched' },
 ]
 
 function getInitials(fullName = '') {
