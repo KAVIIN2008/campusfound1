@@ -91,7 +91,7 @@ function AuthPage({ mode }) {
               <input
                 name="email"
                 type="email"
-                autoComplete="email"
+                autoComplete={isRegister ? 'email' : 'username'}
                 maxLength={254}
                 required
                 value={form.email}
