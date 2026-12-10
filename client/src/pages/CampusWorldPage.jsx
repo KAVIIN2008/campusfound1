@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import CampusWorld, { CAMPUS_PORTALS } from '../features/character-controller/CampusWorld.jsx';
+import CampusWorld from '../features/character-controller/CampusWorld.jsx';
+import { CAMPUS_PORTALS } from '../features/character-controller/campusPortals.js';
 import './CampusWorldPage.css';
 
 export default function CampusWorldPage() {

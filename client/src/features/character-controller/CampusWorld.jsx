@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { KeyboardControls, Text } from '@react-three/drei';
 import { CuboidCollider, Physics, RigidBody } from '@react-three/rapier';
@@ -8,13 +8,7 @@ import { IsometricCamera } from './upstream/camera/IsometricCamera';
 import { CameraProvider } from './upstream/contexts/CameraContext';
 import { MobileControlsProvider, useMobileControls } from './upstream/contexts/MobileControlsContext';
 import { SmoothedPositionProvider } from './upstream/contexts/SmoothedPositionContext';
-
-export const CAMPUS_PORTALS = [
-  { id: 'lost', label: 'LOST ITEMS', href: '/lost', position: [-7, 0, -6], color: '#bc7855' },
-  { id: 'found', label: 'FOUND ITEMS', href: '/found', position: [7, 0, -6], color: '#2b8079' },
-  { id: 'matched', label: 'MATCHED', href: '/matched', position: [-7, 0, 6], color: '#657da4' },
-  { id: 'reports', label: 'MY REPORTS', href: '/my-reports', position: [7, 0, 6], color: '#9a7950' },
-];
+import { CAMPUS_PORTALS } from './campusPortals.js';
 
 const KEY_MAP = [
   { name: 'forward', keys: ['ArrowUp', 'w', 'W'] },
