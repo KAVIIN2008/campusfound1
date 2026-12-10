@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
+const CampusWorldPage = lazy(() => import('./pages/CampusWorldPage.jsx'))
 const MyReportsPage = lazy(() => import('./pages/MyReportsPage.jsx'))
 const ClaimedItemsPage = lazy(() => import('./pages/ClaimedItemsPage.jsx'))
 const ClaimRequestsPage = lazy(() => import('./pages/ClaimRequestsPage.jsx'))
@@ -20,6 +21,7 @@ function App() {
         <Suspense fallback={<main className="route-loading-fallback" role="status">Loading page…</main>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/campus-world" element={<CampusWorldPage />} />
             <Route path="/lost" element={<LostPage />} />
             <Route path="/found" element={<FoundPage />} />
             <Route path="/matched" element={<MatchedPage />} />

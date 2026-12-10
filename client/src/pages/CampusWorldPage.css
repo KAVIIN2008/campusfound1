@@ -1,0 +1,177 @@
+.campus-world-page {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  color: #1b3b3f;
+  background: #dce8e2;
+  isolation: isolate;
+}
+.campus-world-scene { position: absolute; inset: 0; }
+.campus-world-scene canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+.campus-world-topbar {
+  position: absolute;
+  z-index: 5;
+  top: 18px;
+  left: 22px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+.campus-world-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px 9px 9px;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 16px;
+  background: rgb(255 253 248 / 82%);
+  box-shadow: 0 10px 28px rgb(29 55 48 / 12%);
+  backdrop-filter: blur(14px);
+}
+.campus-world-brand-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  color: #fffaf2;
+  background: #1b3b3f;
+  font-size: 16px;
+  font-weight: 800;
+}
+.campus-world-brand div { display: grid; gap: 2px; }
+.campus-world-brand strong { font-size: 13px; line-height: 1.15; }
+.campus-world-brand span:last-child { color: #65756d; font-size: 10px; }
+.campus-world-exit {
+  pointer-events: auto;
+  padding: 11px 16px;
+  border: 1px solid rgb(255 255 255 / 80%);
+  border-radius: 999px;
+  color: #1b3b3f;
+  background: rgb(255 253 248 / 86%);
+  box-shadow: 0 10px 28px rgb(29 55 48 / 12%);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  backdrop-filter: blur(14px);
+}
+.campus-world-exit:hover { color: #8b3e1f; background: #fffdf8; }
+.campus-world-help {
+  position: absolute;
+  z-index: 4;
+  bottom: 22px;
+  left: 50%;
+  display: grid;
+  gap: 5px;
+  width: min(620px, calc(100% - 36px));
+  padding: 13px 18px;
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 17px;
+  color: #35534d;
+  background: rgb(255 253 248 / 84%);
+  box-shadow: 0 12px 32px rgb(29 55 48 / 12%);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  backdrop-filter: blur(15px);
+}
+.campus-world-help strong { color: #1b3b3f; font-size: 13px; }
+.campus-world-help span { font-size: 11px; line-height: 1.4; }
+.campus-world-status {
+  position: absolute;
+  z-index: 5;
+  top: 88px;
+  left: 50%;
+  max-width: calc(100% - 36px);
+  padding: 10px 16px;
+  border: 1px solid rgb(255 255 255 / 82%);
+  border-radius: 999px;
+  color: #3e5b50;
+  background: rgb(255 253 248 / 82%);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  backdrop-filter: blur(14px);
+}
+.campus-world-status.is-active {
+  color: #173c43;
+  border-color: #e8c5aa;
+  background: rgb(255 248 238 / 94%);
+}
+.campus-world-touch-controls { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .campus-world-touch-controls {
+    position: absolute;
+    z-index: 6;
+    right: 18px;
+    bottom: 18px;
+    left: 18px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .campus-world-dpad {
+    position: relative;
+    width: 142px;
+    height: 142px;
+    pointer-events: auto;
+  }
+  .campus-world-dpad-button,
+  .campus-world-jump {
+    display: grid;
+    place-items: center;
+    border: 1px solid rgb(255 255 255 / 70%);
+    color: #1b3b3f;
+    background: rgb(255 253 248 / 78%);
+    box-shadow: 0 8px 22px rgb(29 55 48 / 16%);
+    backdrop-filter: blur(12px);
+    touch-action: none;
+    user-select: none;
+  }
+  .campus-world-dpad-button {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .campus-world-dpad-button.forward { top: 0; left: 49px; }
+  .campus-world-dpad-button.backward { bottom: 0; left: 49px; }
+  .campus-world-dpad-button.left { top: 49px; left: 0; }
+  .campus-world-dpad-button.right { top: 49px; right: 0; }
+  .campus-world-jump {
+    width: 68px;
+    height: 68px;
+    margin: 0 4px 13px 0;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 800;
+    pointer-events: auto;
+  }
+  .campus-world-help {
+    bottom: 176px;
+    width: min(420px, calc(100% - 36px));
+  }
+}
+@media (max-width: 640px) {
+  .campus-world-topbar { top: 12px; left: 12px; right: 12px; }
+  .campus-world-brand { padding: 7px 10px 7px 7px; }
+  .campus-world-brand-mark { width: 30px; height: 30px; }
+  .campus-world-exit { padding: 10px 12px; font-size: 11px; }
+  .campus-world-status { top: 72px; font-size: 11px; }
+}

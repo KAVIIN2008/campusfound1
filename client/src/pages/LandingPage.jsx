@@ -1,4 +1,5 @@
 import FeatureFooter from '../components/FeatureFooter.jsx'
+import CampusWorldInvite from '../components/CampusWorldInvite.jsx'
 import FeatureStrip from '../components/FeatureStrip.jsx'
 import HeroSection from '../components/HeroSection.jsx'
 import LostFoundCards from '../components/LostFoundCards.jsx'
@@ -14,6 +15,7 @@ function LandingPage() {
     >
       <Navbar />
       <main className="page-width">
+        <CampusWorldInvite />
         <HeroSection />
         <FeatureStrip />
         <LostFoundCards />
