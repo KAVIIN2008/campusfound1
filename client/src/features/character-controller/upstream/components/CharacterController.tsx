@@ -6,7 +6,7 @@ import { useKeyboardControls } from '@react-three/drei';
 import { useCharacterControls } from '../hooks/useCharacterControls';
 import { calculateMovement } from '../utils/physics';
 import { useMobileControls } from '../contexts/MobileControlsContext';
-import { CharacterModel } from './CharacterModel';
+import { CharacterFallback, CharacterModel } from './CharacterModel';
 import { detectDevice } from '../utils/deviceDetection';
 
 export type CharacterState = {
@@ -401,7 +401,7 @@ export const CharacterController = React.forwardRef<any, { spawnY?: number; spaw
     });
 
     if (modelRef.current) {
-      modelRef.current.position.set(0, -1.15, 0);
+      modelRef.current.position.set(0, -1.05, 0);
     }
   });
 
@@ -454,14 +454,16 @@ export const CharacterController = React.forwardRef<any, { spawnY?: number; spaw
       type="dynamic"
     >
       <CapsuleCollider args={[0.8, 0.4]} friction={0}/>
-      <group ref={modelRef} scale={1.5} position={[0, -1.15, 0]}>
-        <CharacterModel
+      <group ref={modelRef} scale={0.45} position={[0, -1.05, 0]}>
+        <React.Suspense fallback={<CharacterFallback locomotionType={locomotionType} />}>
+          <CharacterModel
           isMoving={isMoving}
           isSprinting={isSprinting}
           isGrounded={state.isGrounded}
           animationSpeed={animationSpeed}
-          locomotionType={locomotionType}
-        />
+            locomotionType={locomotionType}
+          />
+        </React.Suspense>
       </group>
     </RigidBody>
   );
