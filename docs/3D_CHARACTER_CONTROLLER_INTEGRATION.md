@@ -68,6 +68,7 @@ the existing landing, lost, found, matching, authentication, or account routes.
 
 - Separated portal metadata from the scene component to satisfy React Fast Refresh lint rules.
 - Removed unused React default imports from the new JSX files.
+- Added Playwright coverage for the 3D route, visible Canvas, WebGL context and landing-page entry link.
 
 ## Review checklist
 
