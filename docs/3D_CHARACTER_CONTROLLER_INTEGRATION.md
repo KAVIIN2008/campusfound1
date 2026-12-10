@@ -1,62 +1,79 @@
 # 3D Character Controller Integration (Experimental)
 
-This document tracks an isolated evaluation of the MIT-licensed
-[React Three Fiber Character Controller](https://github.com/3merillon/React-Three-Fiber-Character-Controller)
-inside CampusFind.
+This is an opt-in 3D playground for CampusFind. It runs at `/campus-world` and does not replace
+the existing landing, lost, found, matching, authentication, or account routes.
 
-## Safety boundary
+## Branch and deployment boundary
 
-- All work is on `feature/3d-character-controller`.
-- Do not merge this branch into `main` until the repository owner explicitly approves.
-- Do not change production Vercel/Render configuration or deploy this experiment.
-- Do not replace CampusFind's existing router, pages, authentication, APIs, or styles.
-- Keep the controller isolated and lazy-load the 3D scene so existing routes do not
-  download Three.js/Rapier unless the experiment is opened.
-- Preserve CampusFind's React 19 + Vite setup; do not replace package files with
-  the upstream starter's React 18 + Vite package files.
+- All work is kept on `feature/3d-character-controller`.
+- Do not merge into `main` until the repository owner explicitly approves.
+- Do not deploy this experiment to production.
+- The 3D scene is lazy-loaded through React Router so ordinary CampusFind routes do not
+  download the Three.js/Rapier scene chunks.
+- The original CampusFind Vite + React 19 application shell and React Router setup remain in place.
 
-## Upstream
+## Controller source
 
-- Repository: https://github.com/3merillon/React-Three-Fiber-Character-Controller
-- Upstream default branch at evaluation: `main`
-- Upstream revision: `9f93a8d0c9e8a072b7574fcaee8f37453020fc37`
-- Source licence: MIT. Preserve the upstream copyright and licence notice.
-- Upstream stack: React 18, TypeScript, React Three Fiber 8, Drei, Rapier,
-  Leva, postprocessing, Three.js and Vite.
-- The demo includes a procedural infinite world, custom terrain, day/night
-  cycle, high-quality shadows and postprocessing. These are not automatically
-  required for a CampusFind integration.
+- Upstream: https://github.com/3merillon/React-Three-Fiber-Character-Controller
+- Imported from upstream revision: `9f93a8d0c9e8a072b7574fcaee8f37453020fc37`
+- Upstream code licence: MIT. The upstream notice is preserved in
+  `docs/3D_CHARACTER_CONTROLLER_UPSTREAM_LICENSE.md`.
+- Reused modules include the Rapier character controller, camera orbit logic, keyboard input,
+  device detection and mobile movement context.
+- The upstream infinite terrain and post-processing code remains available under
+  `client/src/features/character-controller/upstream`, but the CampusFind preview uses a
+  bounded courtyard to keep the proof-of-concept lightweight and easier to navigate.
 
-## Asset licensing
+## Female avatar asset
 
-The upstream repository contains `public/models/character.glb` and
-`public/models/character-ultra.glb`. The root MIT licence covers the repository
-software, but this evaluation does not assume that it grants all rights to
-third-party model/texture assets. Do not ship the sample character or texture
-assets in CampusFind until their creator and separate usage licence are verified.
-Use a separately licensed character model for the final experience.
+- Model: Human Female A, from the Animated Characters Retro collection.
+- Source: https://models.codelove.in/models/animated-characters-retro-human-female-a/
+- Direct model: https://models.codelove.in/library/animated-characters-retro/human-female-a.glb
+- Format: GLB, 1,604 triangles, rigged skeleton.
+- Licence: CC0 1.0 according to the model publisher; the publisher states the GLB has embedded
+  licence information and is free for personal and commercial use.
+- The model is loaded from the publisher's host so this branch does not redistribute the GLB.
+  If this model-host dependency is unsuitable, copy an independently verified CC0 model into
+  `client/public/models` and update `FEMALE_AVATAR_URL`.
+- The individual GLB is described as compatible with ten ready-made animations; the separate
+  complete pack includes model + ten animation files. The current integration plays embedded
+  clips if present and uses a subtle procedural idle/movement bob otherwise. It does not claim
+  to include the complete animation pack.
 
-## CampusFind constraints
+## How to try it
 
-CampusFind currently uses Vite + React 19 + JavaScript + React Router 7.
-The experimental integration should:
-- add a separate opt-in route for the playground;
-- keep the existing lost/found/authentication pages unchanged;
-- isolate the Canvas and physics world in feature-specific components;
-- use lazy imports and Suspense;
-- provide a reduced-motion / low-performance fallback and a way to exit the scene;
-- never intercept navigation or keyboard input while the user is interacting with
-  forms, links, dialogs, or other standard page controls.
+1. Start the local Express API and Vite client as described in the root README.
+2. Open `http://localhost:5173/campus-world`, or click the 3D preview link on the landing page.
+3. Use WASD / arrow keys to move, Space to jump, Shift to sprint, right mouse drag to orbit,
+   and the wheel to zoom.
+4. Walk near a portal and press E, or click the portal, to open the Lost, Found, Matched or
+   My Reports route. Protected routes still use the normal authentication guard.
+5. On touch devices, use the directional pad and Jump button.
 
-## Review checklist before approval
+## Important limitations to assess
 
-- [ ] Dependencies are compatible with React 19 and the current Vite toolchain.
-- [ ] Build and lint pass.
-- [ ] Existing unit and e2e tests pass.
-- [ ] Experimental scene loads only on its route.
-- [ ] Desktop controls, camera, collision and respawn behaviour are checked.
-- [ ] Mobile layout and touch controls are checked on a real device.
-- [ ] Reduced-motion and WebGL-unavailable fallbacks work.
-- [ ] Keyboard focus and screen-reader navigation remain usable.
-- [ ] The character model and any included textures have explicit compatible licences.
-- [ ] No production deployment or merge to `main` has occurred.
+- The scene is a separate page, not yet a persistent world shared across all standard routes.
+  Navigating through a portal currently leaves the 3D page and opens the existing React route.
+- The avatar GLB is loaded from an external HTTPS host. The host must remain available and allow
+  cross-origin GLB requests. A procedural fallback is shown if the model request fails.
+- The current 3D scene uses simple portal landmarks and a bounded physics floor, not the upstream
+  infinite procedural terrain.
+- The avatar model is low-poly and its separate animation pack is not bundled. The current
+  page is intended to evaluate movement, route interaction, loading and performance before
+  investing in a custom final female avatar and production-grade animation.
+- A controller prototype is not a production-certified game system. Check keyboard focus,
+  touch input, WebGL fallback, reduced motion, mobile thermals and frame rate on target devices.
+
+## Review checklist
+
+- [ ] Client install/lockfile is in sync.
+- [ ] Client lint, unit tests and production build pass.
+- [ ] Existing Playwright suite passes.
+- [ ] Character controller moves, jumps and collides as intended.
+- [ ] Orbit camera and zoom behave correctly.
+- [ ] Each portal opens the intended CampusFind route.
+- [ ] Protected routes continue to require login.
+- [ ] Female GLB loads over HTTPS; fallback works when loading is blocked.
+- [ ] Mobile movement buttons work on a physical device.
+- [ ] 3D module does not load on ordinary CampusFind routes.
+- [ ] No merge to `main` or production deployment has occurred.

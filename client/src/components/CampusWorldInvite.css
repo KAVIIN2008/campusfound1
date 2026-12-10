@@ -1,0 +1,49 @@
+.campus-world-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 22px 0 26px;
+  padding: 17px 20px;
+  border: 1px solid rgb(27 59 63 / 10%);
+  border-radius: 18px;
+  background: linear-gradient(110deg, rgb(248 240 233 / 94%), rgb(233 240 231 / 92%));
+  box-shadow: 0 12px 28px rgb(27 59 63 / 7%);
+}
+.campus-world-invite-copy { display: grid; gap: 4px; }
+.campus-world-invite-copy > span {
+  color: #9a4a2b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .11em;
+}
+.campus-world-invite-copy strong {
+  color: #1b3b3f;
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+.campus-world-invite-copy small { color: #64736a; font-size: 11px; line-height: 1.45; }
+.campus-world-invite-link {
+  flex: 0 0 auto;
+  padding: 11px 16px;
+  border-radius: 999px;
+  color: #fffaf2;
+  background: #1b3b3f;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.campus-world-invite-link:hover {
+  color: #fffaf2;
+  background: #315e4b;
+  transform: translateY(-1px);
+}
+@media (max-width: 640px) {
+  .campus-world-invite {
+    align-items: flex-start;
+    flex-direction: column;
+    margin: 12px 0 20px;
+    padding: 15px;
+  }
+}
