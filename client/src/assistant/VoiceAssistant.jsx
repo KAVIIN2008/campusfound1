@@ -48,7 +48,6 @@ export default function VoiceAssistant({ children }) {
   const [cloud, setCloud] = useState(false)
   const [input, setInput] = useState('')
   const [heard, setHeard] = useState('')
-  const [waitingForWake, setWaitingForWake] = useState(false)
   const [liveMode, setLiveMode] = useState(false)
   const [messages, setMessages] = useState([])
   const [activity, setActivity] = useState('idle')
@@ -93,7 +92,6 @@ export default function VoiceAssistant({ children }) {
       setMessages([])
       setInput('')
       setHeard('')
-      setWaitingForWake(false)
       setConfirmation(null)
       setActivity('idle')
       setCloud(false)
@@ -139,7 +137,6 @@ export default function VoiceAssistant({ children }) {
     queued.current = null
     clearConfirmation()
     speech.stop()
-    setWaitingForWake(false)
     setActivity('cancelled')
   }
 
@@ -298,49 +295,24 @@ export default function VoiceAssistant({ children }) {
   function startGaira() {
     setHeard('')
     setActivity('idle')
-    setWaitingForWake(true)
-
-    function showCaptureError(message) {
-      setWaitingForWake(false)
-      setActivity('failed action')
-      setMessages(history => [...history.slice(-7), message])
+    if (liveMode && user) {
+      speech.stop()
+      void live.start()
+      return
     }
 
-    const wakePattern = /^wake\s+up[\s,]+(?:gaira|gai ra|guy ra|guyra)(?=$|[\s,.!?:—-])[\s,.!?:—-]*(.*)$/iu
-    speech.listen('en', (text, isFinal, alternatives = []) => {
-      setWaitingForWake(false)
-      const phrase = wakePattern.exec(text.trim())
-        ?? alternatives.map(option => wakePattern.exec(option)).find(match => match?.[1] === '')
-      if (!phrase) {
-        setActivity('Wake phrase not recognized. Say “Wake up Gaira.”')
+    speech.listen(language, submitSpeech, (message, captured) => {
+      if (captured && readOnlySpeechActions.has(parseCommand(captured)?.type)) {
+        submitSpeech(captured, false)
         return
       }
-
-      if (liveMode && user) {
-        setActivity('Gaira is awake. Wait for the greeting.')
-        void live.start()
-        return
+      if (captured) {
+        setHeard(captured)
+        setInput(captured.slice(0, 320))
       }
-
-      if (phrase[1]) {
-        // Strip the wake phrase before parsing, displaying, or sending any command.
-        submitSpeech(phrase[1], isFinal)
-        return
-      }
-
-      setActivity('Gaira is awake. Say one command.')
-      speech.listen(language, submitSpeech, (message, captured) => {
-        if (captured && readOnlySpeechActions.has(parseCommand(captured)?.type)) {
-          submitSpeech(captured, false)
-          return
-        }
-        if (captured) {
-          setHeard(captured)
-          setInput(captured.slice(0, 320))
-        }
-        showCaptureError(message)
-      })
-    }, showCaptureError, { waitForEnd: liveMode && Boolean(user) })
+      setActivity('failed action')
+      setMessages(history => [...history.slice(-7), message])
+    })
   }
 
   function close(reset) {
@@ -354,8 +326,8 @@ export default function VoiceAssistant({ children }) {
 
   const visibleStatus = speech.status === 'idle' ? activity : speech.status
   const listening = ['listening', 'starting microphone', 'voice detected', 'processing'].includes(speech.status)
-  const publicTranscript = (waitingForWake ? '' : speech.transcript) || heard
-  const statusLabel = live.status !== 'idle' ? live.status : waitingForWake && listening ? 'Waiting for “Wake up Gaira”' : visibleStatus
+  const publicTranscript = speech.transcript || heard
+  const statusLabel = live.status !== 'idle' ? live.status : visibleStatus
   const widget = (
     <aside className={`voice-assistant${modalHost ? ' voice-assistant--embedded' : ''}`} aria-label="Gaira assistant">
       {open && (
@@ -407,10 +379,10 @@ export default function VoiceAssistant({ children }) {
           {user && import.meta.env.VITE_GAIRA_LIVE_ENABLED === 'true' && (
             <label className="voice-assistant-opt-in">
               <input type="checkbox" checked={liveMode} onChange={event => { cancel(); setLiveMode(event.target.checked) }} />
-              Gaira Live. Start a 5-minute conversation and stream microphone audio to LiveKit and Google after the wake phrase.
+              Gaira Live. Start a 5-minute conversation and stream microphone audio to LiveKit and Google when you click Start microphone.
             </label>
           )}
-          <small>Say “Wake up Gaira” to enable one spoken command. Your browser may process microphone audio through its speech service.</small>
+          <small>Click Start microphone to use voice commands. Your browser may process microphone audio through its speech service.</small>
           {user && (
             <label className="voice-assistant-opt-in">
               <input type="checkbox" checked={cloud} onChange={event => { cancel(); setCloud(event.target.checked) }} />

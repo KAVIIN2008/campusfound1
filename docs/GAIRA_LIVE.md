@@ -76,7 +76,7 @@ Check both health responses after starting the servers.
 (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:5173/api/health).StatusCode
 ```
 
-Open http://127.0.0.1:5173 and register or sign in manually. Open Gaira, opt in to **Gaira Live**, click **Start microphone**, and say **“Wake up Gaira.”** After the greeting, say “Search for wallets in found items,” ask “What came up?” and then “Open the first one.” Try “Start a lost report for a black wallet. It was near the library,” and review the displayed draft. Use **Enable Gaira audio** if the browser blocks autoplay. Use **End Live conversation** to release the microphone.
+Open http://127.0.0.1:5173 and register or sign in manually. Open Gaira, opt in to **Gaira Live**, and click **Start microphone** to connect directly. After the greeting, say “Search for wallets in found items,” ask “What came up?” and then “Open the first one.” Try “Start a lost report for a black wallet. It was near the library,” and review the displayed draft. Use **Enable Gaira audio** if the browser blocks autoplay. Use **End Live conversation** to release the microphone.
 
 The worker should print `[Gaira Live] Job received.` followed by the room name, microphone subscription, first microphone frame, selected Gemini model and first generated Gemini audio frame. The browser console prints the same room name and the reported capture settings. If the UI shows a failure, copy the status text and the last line beginning with `[Gaira Live]` from the worker. For provider errors the worker line is `[Gaira Live] Gemini failure: <reason>`.
 

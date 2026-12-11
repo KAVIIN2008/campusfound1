@@ -41,7 +41,7 @@ export function useSpeech() {
     recognition.current?.finish()
   }
 
-  function listen(language, onCommand, onError, { waitForEnd = false } = {}) {
+  function listen(language, onCommand, onError) {
     stop()
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!Recognition || !window.isSecureContext) {
@@ -74,16 +74,11 @@ export function useSpeech() {
       if (!isActive() || capture.finishTimer !== null) return
       clearTimeout(capture.captureTimer)
       setStatus('processing')
-      // LiveKit needs the microphone after Web Speech releases it.
-      const abortCapture = () => complete({
-        abort: true,
-        error: waitForEnd ? 'The browser did not release wake capture. Start the microphone and try again.' : undefined,
-      })
-      capture.finishTimer = setTimeout(abortCapture, 1800)
+      capture.finishTimer = setTimeout(() => complete({ abort: true }), 1800)
       try {
         engine.stop()
       } catch {
-        abortCapture()
+        complete({ abort: true })
       }
     }
 
@@ -113,8 +108,7 @@ export function useSpeech() {
       setTranscript(text)
       finalResult = results.every(result => result.isFinal)
       if (finalResult) {
-        if (waitForEnd) finish()
-        else complete({ abort: true })
+        complete({ abort: true })
       } else if (capture.finishTimer === null) {
         setStatus('voice detected')
       }
