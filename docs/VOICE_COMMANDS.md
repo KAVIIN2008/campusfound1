@@ -1,6 +1,6 @@
 # CampusFind voice commands
 
-Open the microphone icon, then choose **Start microphone** or type in the panel. English (India), Tamil (India) and Tanglish recognition are selectable. The exact commands below work without Gemini.
+Open the microphone icon, then choose **Start microphone** or type in the panel. English (India), Tamil (India) and Tanglish recognition are selectable. Speak a single command, pause briefly, or select **Finish listening** when done. The captured words stay visible. If the browser offers a recognizable alternate navigation command, review the suggestion and select **Send**. The exact commands below work without Gemini.
 
 | Task | Examples | Result |
 | --- | --- | --- |

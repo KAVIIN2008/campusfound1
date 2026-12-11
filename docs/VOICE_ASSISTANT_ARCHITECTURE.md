@@ -1,6 +1,6 @@
 # Voice assistant architecture
 
-One assistant lives within the existing router and auth provider. A modal can host the same controls inside its focus trap. The recognition session starts only from a user gesture, stops after a final transcript, times out after 15 seconds and releases recognition on close, route change or when the tab becomes hidden. Synthesis interrupts before another capture starts. Interim text and speech events drive the visual status.
+One assistant lives within the existing router and auth provider. A modal can host the same controls inside its focus trap. The recognition session starts only from a user gesture, allows a short pause before completing each command, has a 25-second capture limit and releases recognition on close, route change or when the tab becomes hidden. Synthesis interrupts before another capture starts. Interim text and speech events drive the visual status.
 
 The local command parser and scoped handlers cover navigation, public listings, existing report forms, found-item claims and confirmed logout. Page handlers reuse the loaded result list and its filters. Form handlers edit React state and use the existing save path. Report review identifies the first missing required input. Commands involving photos, account changes or claim decisions still use their existing manual UI. The assistant does not interpret arbitrary DOM or execute external instructions.
 

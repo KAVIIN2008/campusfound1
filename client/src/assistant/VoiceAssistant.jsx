@@ -256,9 +256,18 @@ export default function VoiceAssistant({ children }) {
     }
   }
 
-  function submitSpeech(text, isFinal) {
-    setHeard(text)
+  function submitSpeech(text, isFinal, alternatives = []) {
     const action = parseCommand(text)
+    if (!action && isFinal) {
+      const alternate = alternatives.find(candidate => parseCommand(candidate)?.type === 'navigate')
+      if (alternate) {
+        setHeard(text)
+        setInput(alternate)
+        reply(`Did you mean “${alternate}”? Press Send to use this command.`, 'idle')
+        return
+      }
+    }
+    setHeard(text)
     if (isFinal || readOnlySpeechActions.has(action?.type)) {
       void submit(text)
       return

@@ -6,12 +6,16 @@ export function useSpeech() {
   const [transcript, setTranscript] = useState('')
   const recognition = useRef(null)
   const silence = useRef(null)
+  const phraseEnd = useRef(null)
   const utterance = useRef(null)
+  const finishingSession = useRef(null)
 
   const stop = useCallback(() => {
     clearTimeout(silence.current)
+    clearTimeout(phraseEnd.current)
     const active = recognition.current
     recognition.current = null
+    finishingSession.current = null
     if (active) active.abort()
     if (utterance.current) {
       utterance.current = null
@@ -31,7 +35,9 @@ export function useSpeech() {
   }, [stop])
 
   function finishListening() {
-    if (!recognition.current) return
+    if (!recognition.current || finishingSession.current === recognition.current) return
+    finishingSession.current = recognition.current
+    clearTimeout(phraseEnd.current)
     setStatus('processing')
     recognition.current.stop()
   }
@@ -47,31 +53,47 @@ export function useSpeech() {
     const session = new Recognition()
     let latestText = ''
     let latestFinal = false
+    let alternatives = []
     recognition.current = session
     session.lang = languages[language]
     session.interimResults = true
-    session.continuous = false
+    session.continuous = true
+    session.maxAlternatives = 3
+
+    function finishAfterPause() {
+      clearTimeout(phraseEnd.current)
+      if (finishingSession.current === session || !latestText) return
+      phraseEnd.current = setTimeout(() => {
+        if (recognition.current !== session) return
+        finishListening()
+      }, 1250)
+    }
+
     session.onstart = () => {
       if (recognition.current === session) setStatus('listening')
     }
     session.onspeechstart = () => {
-      if (recognition.current === session) setStatus('voice detected')
+      if (recognition.current !== session) return
+      clearTimeout(phraseEnd.current)
+      setStatus('voice detected')
     }
     session.onspeechend = () => {
-      if (recognition.current === session) setStatus('processing')
+      if (recognition.current !== session) return
+      setStatus('processing')
+      finishAfterPause()
     }
     session.onresult = event => {
       if (recognition.current !== session) return
       const results = Array.from(event.results)
-      latestText = results.map(result => result[0]?.transcript ?? '').join(' ').trim()
+      const firstChoices = results.map(result => result[0]?.transcript ?? '')
+      latestText = firstChoices.join(' ').trim().replace(/\s+/gu, ' ')
       latestFinal = results.length > 0 && results.every(result => result.isFinal)
+      alternatives = results.length === 1
+        ? Array.from(results[0]).slice(1, 3).map(option => option.transcript.trim())
+        : []
       setTranscript(latestText)
-      if (latestFinal && latestText) {
-        stop()
-        onCommand(latestText, true)
-      } else if (latestText) {
-        setStatus('voice detected')
-      }
+      if (latestText && finishingSession.current !== session) setStatus('voice detected')
+      finishAfterPause()
     }
     session.onerror = event => {
       if (recognition.current !== session) return
@@ -86,7 +108,7 @@ export function useSpeech() {
       if (recognition.current !== session) return
       recognition.current = null
       stop()
-      if (latestText) onCommand(latestText, latestFinal)
+      if (latestText) onCommand(latestText, latestFinal, alternatives)
       else onError('No completed transcript. Try again or type your command.')
     }
     try {
@@ -95,7 +117,7 @@ export function useSpeech() {
       silence.current = setTimeout(() => {
         stop()
         onError('Listening timed out. You can send any captured words or type your command.', latestText)
-      }, 15_000)
+      }, 25_000)
     } catch {
       stop()
       onError('The microphone could not start. Type your command.')
