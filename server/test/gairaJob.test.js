@@ -14,11 +14,10 @@ test('the installed LiveKit job runner initializes Gaira from a checkout path wi
   const gaira = new URL('../src/voice/gaira.js', import.meta.url)
   await writeFile(agentPath, `export { default } from ${JSON.stringify(gaira.href)}\n`)
   const runner = new URL('./ipc/job_proc_lazy_main.js', import.meta.resolve('@livekit/agents'))
-  const loader = new URL('../src/voice/livekitJobLoader.js', import.meta.url)
   assert.notEqual(pathToFileURL(agentPath).pathname, agentPath)
 
   const child = fork(fileURLToPath(runner), [agentPath], {
-    execArgv: ['--import', loader.href],
+    execArgv: [],
     stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
   })
   t.after(() => { if (child.exitCode === null) child.kill() })

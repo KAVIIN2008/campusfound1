@@ -9,7 +9,7 @@
     "create-admin": "node src/scripts/createAdmin.js",
     "test": "node --test",
     "retention:reports": "node src/scripts/purgeClosedReports.js",
-    "voice": "node --import ./src/voice/livekitJobLoader.js src/voice/gaira.js"
+    "voice": "node src/voice/gaira.js"
   },
   "dependencies": {
     "@livekit/agents": "^1.12.0",

@@ -69,13 +69,16 @@ export function useSpeech() {
       if (!isActive() || capture.finishTimer !== null) return
       clearTimeout(capture.captureTimer)
       setStatus('processing')
-      // Some engines never deliver an end event after stop. Keep the latest
-      // interim words and release the microphone if finalization stalls.
-      capture.finishTimer = setTimeout(() => complete({ abort: true }), 1800)
+      // LiveKit needs the microphone after Web Speech releases it.
+      const abortCapture = () => complete({
+        abort: true,
+        error: waitForEnd ? 'The browser did not release wake capture. Start the microphone and try again.' : undefined,
+      })
+      capture.finishTimer = setTimeout(abortCapture, 1800)
       try {
         engine.stop()
       } catch {
-        complete({ abort: true })
+        abortCapture()
       }
     }
 

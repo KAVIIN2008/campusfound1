@@ -54,7 +54,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not load server/.env' }
 node --env-file=server/.env server/src/scripts/startE2eServer.js
 ```
 
-**Window 2** — start the worker. The npm script preloads the file-URL workaround for the installed LiveKit job runner.
+**Window 2** — start the worker. The worker loads `server/.env` and reports which values are configured.
 
 ```powershell
 Set-Location "$env:USERPROFILE\Downloads\CampusFind-Gaira"
