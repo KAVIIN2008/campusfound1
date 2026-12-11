@@ -12,32 +12,35 @@ const LandingPage = lazy(() => import('./pages/LandingPage.jsx'))
 const LostPage = lazy(() => import('./pages/LostPage.jsx'))
 const MatchedPage = lazy(() => import('./pages/MatchedPage.jsx'))
 import './App.css'
+import VoiceAssistant from './assistant/VoiceAssistant.jsx'
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<main className="route-loading-fallback" role="status">Loading page…</main>}>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/lost" element={<LostPage />} />
-            <Route path="/found" element={<FoundPage />} />
-            <Route path="/matched" element={<MatchedPage />} />
-            <Route path="/claimed" element={<ProtectedRoute><ClaimedItemsPage /></ProtectedRoute>} />
-            <Route path="/my-reports" element={<ProtectedRoute><MyReportsPage /></ProtectedRoute>} />
-            <Route path="/claims" element={<ProtectedRoute><ClaimRequestsPage /></ProtectedRoute>} />
-            <Route path="/login" element={<AuthPage mode="login" />} />
-            <Route path="/register" element={<AuthPage mode="register" />} />
-            <Route
-              path="/account"
-              element={(
-                <ProtectedRoute>
-                  <AccountPage />
-                </ProtectedRoute>
-              )}
-            />
-          </Routes>
-        </Suspense>
+        <VoiceAssistant>
+          <Suspense fallback={<main className="route-loading-fallback" role="status">Loading page…</main>}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/lost" element={<LostPage />} />
+              <Route path="/found" element={<FoundPage />} />
+              <Route path="/matched" element={<MatchedPage />} />
+              <Route path="/claimed" element={<ProtectedRoute><ClaimedItemsPage /></ProtectedRoute>} />
+              <Route path="/my-reports" element={<ProtectedRoute><MyReportsPage /></ProtectedRoute>} />
+              <Route path="/claims" element={<ProtectedRoute><ClaimRequestsPage /></ProtectedRoute>} />
+              <Route path="/login" element={<AuthPage mode="login" />} />
+              <Route path="/register" element={<AuthPage mode="register" />} />
+              <Route
+                path="/account"
+                element={(
+                  <ProtectedRoute>
+                    <AccountPage />
+                  </ProtectedRoute>
+                )}
+              />
+            </Routes>
+          </Suspense>
+        </VoiceAssistant>
       </BrowserRouter>
     </AuthProvider>
   )

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { AssistantContext } from '../assistant/actions.js'
 import { createPortal } from 'react-dom'
 import { ArrowRight, X } from 'lucide-react'
 
@@ -11,6 +12,10 @@ function ModalDialog({
   actions = [],
   children,
 }) {
+  const assistant = useContext(AssistantContext)
+  const registerAssistantHost = useCallback(node => {
+    assistant?.setModalHost(node)
+  }, [assistant])
   const [isClosing, setIsClosing] = useState(false)
   const dialogRef = useRef(null)
   const closeTimerRef = useRef(null)
@@ -98,6 +103,7 @@ function ModalDialog({
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId}>{description}</p>
         {children}
+        <div ref={registerAssistantHost} />
         {actions.length > 0 && (
           <div className="action-modal-options">
             {actions.map(({ label, Icon, onSelect }) => (
