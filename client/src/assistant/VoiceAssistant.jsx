@@ -46,6 +46,7 @@ export default function VoiceAssistant({ children }) {
   const [cloud, setCloud] = useState(false)
   const [input, setInput] = useState('')
   const [heard, setHeard] = useState('')
+  const [waitingForWake, setWaitingForWake] = useState(false)
   const [messages, setMessages] = useState([])
   const [activity, setActivity] = useState('idle')
   const [confirmation, setConfirmation] = useState(null)
@@ -276,6 +277,46 @@ export default function VoiceAssistant({ children }) {
     reply('Check the captured command and press Send to continue.', 'idle')
   }
 
+  function startGaira() {
+    setHeard('')
+    setActivity('idle')
+    setWaitingForWake(true)
+
+    function showCaptureError(message) {
+      setWaitingForWake(false)
+      setActivity('failed action')
+      setMessages(history => [...history.slice(-7), message])
+    }
+
+    speech.listen(language, (text, isFinal) => {
+      setWaitingForWake(false)
+      const phrase = /^wake\s+up[\s,]+gaira(?=$|[\s,.!?:—-])[\s,.!?:—-]*(.*)$/iu.exec(text.trim())
+      if (!phrase) return
+
+      if (phrase[1]) {
+        // Strip the wake phrase before parsing, displaying, or sending any command.
+        submitSpeech(phrase[1], isFinal)
+        return
+      }
+
+      setActivity('Gaira is awake. Say one command.')
+      speech.listen(language, submitSpeech, (message, captured) => {
+        if (captured && readOnlySpeechActions.has(parseCommand(captured)?.type)) {
+          submitSpeech(captured, false)
+          return
+        }
+        if (captured) {
+          setHeard(captured)
+          setInput(captured.slice(0, 320))
+        }
+        showCaptureError(message)
+      })
+    }, (message, captured) => {
+      setWaitingForWake(false)
+      if (!captured && /permission|browser|could not start/iu.test(message)) showCaptureError(message)
+    })
+  }
+
   function close(reset) {
     cancel()
     setOpen(false)
@@ -287,22 +328,24 @@ export default function VoiceAssistant({ children }) {
 
   const visibleStatus = speech.status === 'idle' ? activity : speech.status
   const listening = ['listening', 'starting microphone', 'voice detected', 'processing'].includes(speech.status)
+  const publicTranscript = (waitingForWake ? '' : speech.transcript) || heard
+  const statusLabel = waitingForWake && listening ? 'Waiting for “Wake up Gaira”' : visibleStatus
   const widget = (
-    <aside className={`voice-assistant${modalHost ? ' voice-assistant--embedded' : ''}`} aria-label="CampusFind assistant">
+    <aside className={`voice-assistant${modalHost ? ' voice-assistant--embedded' : ''}`} aria-label="Gaira assistant">
       {open && (
         <section className="voice-assistant-panel" aria-label="Voice and text commands">
           <header>
-            <strong>CampusFind Assistant</strong>
+            <strong>Gaira</strong>
             <button type="button" onClick={() => close(false)} aria-label="Minimize assistant">−</button>
             <button type="button" onClick={() => close(true)} aria-label="Close and reset assistant">×</button>
           </header>
           <div className="voice-assistant-status" role="status" data-state={visibleStatus}>
-            <span className="voice-assistant-orb" aria-hidden="true" /> {visibleStatus}
+            <span className="voice-assistant-orb" aria-hidden="true" /> {statusLabel}
           </div>
-          {(speech.transcript || heard) && (
+          {publicTranscript && (
             <div>
-              <p aria-live="polite">Heard: {speech.transcript || heard}</p>
-              <button type="button" onClick={() => void submit(speech.transcript || heard)}>Send captured words</button>
+              <p aria-live="polite">Heard: {publicTranscript}</p>
+              <button type="button" onClick={() => void submit(publicTranscript)}>Send captured words</button>
             </div>
           )}
           <div className="voice-assistant-messages" role="log" aria-label="Assistant responses">
@@ -322,18 +365,7 @@ export default function VoiceAssistant({ children }) {
           <div className="voice-assistant-controls">
             <button type="button" onClick={() => {
               if (listening) return speech.finishListening()
-              setHeard('')
-              speech.listen(language, submitSpeech, (message, captured) => {
-                if (captured && readOnlySpeechActions.has(parseCommand(captured)?.type)) {
-                  submitSpeech(captured, false)
-                  return
-                }
-                if (captured) {
-                  setHeard(captured)
-                  setInput(captured.slice(0, 320))
-                }
-                reply(message, 'failed action')
-              })
+              startGaira()
             }}>
               {listening ? 'Finish listening' : 'Start microphone'}
             </button>
@@ -343,7 +375,7 @@ export default function VoiceAssistant({ children }) {
               <option value="en">English</option><option value="ta">தமிழ்</option><option value="mixed">Tanglish</option>
             </select>
           </div>
-          <small>Your browser may process microphone audio through its speech service.</small>
+          <small>Say “Wake up Gaira” to enable one spoken command. Your browser may process microphone audio through its speech service.</small>
           {user && (
             <label className="voice-assistant-opt-in">
               <input type="checkbox" checked={cloud} onChange={event => { cancel(); setCloud(event.target.checked) }} />
@@ -356,7 +388,7 @@ export default function VoiceAssistant({ children }) {
         </section>
       )}
       <button ref={launcher} type="button" className="voice-assistant-launcher" aria-expanded={open}
-        aria-label={open ? 'Minimize CampusFind assistant' : 'Open CampusFind voice assistant'}
+        aria-label={open ? 'Minimize Gaira' : 'Open Gaira voice assistant'}
         onClick={() => open ? close(false) : setOpen(true)}>
         <Mic aria-hidden="true" />
       </button>
