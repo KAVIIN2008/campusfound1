@@ -5,18 +5,16 @@ export function useSpeech() {
   const [status, setStatus] = useState('idle')
   const [transcript, setTranscript] = useState('')
   const recognition = useRef(null)
-  const silence = useRef(null)
-  const phraseEnd = useRef(null)
   const utterance = useRef(null)
-  const finishingSession = useRef(null)
 
   const stop = useCallback(() => {
-    clearTimeout(silence.current)
-    clearTimeout(phraseEnd.current)
     const active = recognition.current
     recognition.current = null
-    finishingSession.current = null
-    if (active) active.abort()
+    if (active) {
+      clearTimeout(active.captureTimer)
+      clearTimeout(active.finishTimer)
+      active.engine.abort()
+    }
     if (utterance.current) {
       utterance.current = null
       window.speechSynthesis?.cancel()
@@ -35,11 +33,7 @@ export function useSpeech() {
   }, [stop])
 
   function finishListening() {
-    if (!recognition.current || finishingSession.current === recognition.current) return
-    finishingSession.current = recognition.current
-    clearTimeout(phraseEnd.current)
-    setStatus('processing')
-    recognition.current.stop()
+    recognition.current?.finish()
   }
 
   function listen(language, onCommand, onError) {
@@ -50,77 +44,90 @@ export function useSpeech() {
       onError('Speech recognition is unavailable here. Type a command instead.')
       return
     }
-    const session = new Recognition()
+
+    const engine = new Recognition()
     let latestText = ''
-    let latestFinal = false
     let alternatives = []
-    recognition.current = session
-    session.lang = languages[language]
-    session.interimResults = true
-    session.continuous = true
-    session.maxAlternatives = 3
+    const capture = { engine, captureTimer: null, finishTimer: null, finish }
+    const isActive = () => recognition.current === capture
 
-    function finishAfterPause() {
-      clearTimeout(phraseEnd.current)
-      if (finishingSession.current === session || !latestText) return
-      phraseEnd.current = setTimeout(() => {
-        if (recognition.current !== session) return
-        finishListening()
-      }, 1250)
+    function complete({ final = false, error, abort = false } = {}) {
+      if (!isActive()) return
+      recognition.current = null
+      clearTimeout(capture.captureTimer)
+      clearTimeout(capture.finishTimer)
+      if (abort) engine.abort()
+      setTranscript('')
+      setStatus('idle')
+      if (error) onError(error, latestText)
+      else if (latestText) onCommand(latestText, final, alternatives)
+      else onError('No words were transcribed. Try again or type the command.')
     }
 
-    session.onstart = () => {
-      if (recognition.current === session) setStatus('listening')
-    }
-    session.onspeechstart = () => {
-      if (recognition.current !== session) return
-      clearTimeout(phraseEnd.current)
-      setStatus('voice detected')
-    }
-    session.onspeechend = () => {
-      if (recognition.current !== session) return
+    function finish() {
+      if (!isActive() || capture.finishTimer !== null) return
+      clearTimeout(capture.captureTimer)
       setStatus('processing')
-      finishAfterPause()
+      // Some engines never deliver an end event after stop. Keep the latest
+      // interim words and release the microphone if finalization stalls.
+      capture.finishTimer = setTimeout(() => complete({ abort: true }), 1800)
+      try {
+        engine.stop()
+      } catch {
+        complete({ abort: true })
+      }
     }
-    session.onresult = event => {
-      if (recognition.current !== session) return
+
+    recognition.current = capture
+    engine.lang = languages[language]
+    engine.interimResults = true
+    engine.continuous = false
+    engine.maxAlternatives = 3
+    engine.onstart = () => {
+      if (isActive() && capture.finishTimer === null) setStatus('listening')
+    }
+    engine.onspeechstart = () => {
+      if (isActive() && capture.finishTimer === null) setStatus('voice detected')
+    }
+    engine.onspeechend = () => {
+      if (isActive()) setStatus('processing')
+    }
+    engine.onresult = event => {
+      if (!isActive()) return
       const results = Array.from(event.results)
-      const firstChoices = results.map(result => result[0]?.transcript ?? '')
-      latestText = firstChoices.join(' ').trim().replace(/\s+/gu, ' ')
-      latestFinal = results.length > 0 && results.every(result => result.isFinal)
+      const text = results.map(result => result[0]?.transcript ?? '').join(' ').trim().replace(/\s+/gu, ' ')
+      if (!text) return
+      latestText = text
       alternatives = results.length === 1
         ? Array.from(results[0]).slice(1, 3).map(option => option.transcript.trim())
         : []
-      setTranscript(latestText)
-      if (latestText && finishingSession.current !== session) setStatus('voice detected')
-      finishAfterPause()
+      setTranscript(text)
+      if (results.every(result => result.isFinal)) {
+        complete({ final: true, abort: true })
+      } else if (capture.finishTimer === null) {
+        setStatus('voice detected')
+      }
     }
-    session.onerror = event => {
-      if (recognition.current !== session) return
-      stop()
-      const denied = ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)
-      setStatus(denied ? 'microphone disabled' : 'failed')
-      onError(denied ? 'Microphone access is blocked or unavailable. Check permissions or type a command.'
-        : event.error === 'no-speech' ? 'No speech detected. Try again or type your command.'
-          : 'Speech recognition stopped. You can send any captured words or type your command.', latestText)
+    engine.onerror = event => {
+      const messages = {
+        'not-allowed': 'Microphone permission was denied.',
+        'service-not-allowed': 'This browser has blocked its speech recognition service.',
+        'audio-capture': 'The browser could not read microphone audio.',
+        'no-speech': 'No speech was detected.',
+        network: 'The browser’s speech recognition service reported a network error.',
+        'language-not-supported': 'The browser cannot recognize the selected language.',
+      }
+      const message = Object.hasOwn(messages, event.error) ? messages[event.error] : 'Speech recognition stopped.'
+      complete({ error: `${message} You can still type the command.`, abort: true })
     }
-    session.onend = () => {
-      if (recognition.current !== session) return
-      recognition.current = null
-      stop()
-      if (latestText) onCommand(latestText, latestFinal, alternatives)
-      else onError('No completed transcript. Try again or type your command.')
-    }
+    engine.onend = () => complete()
+
+    setStatus('starting microphone')
+    capture.captureTimer = setTimeout(finish, 15_000)
     try {
-      session.start()
-      setStatus('starting microphone')
-      silence.current = setTimeout(() => {
-        stop()
-        onError('Listening timed out. You can send any captured words or type your command.', latestText)
-      }, 25_000)
+      engine.start()
     } catch {
-      stop()
-      onError('The microphone could not start. Type your command.')
+      complete({ error: 'The microphone could not start. Type your command.' })
     }
   }
 
