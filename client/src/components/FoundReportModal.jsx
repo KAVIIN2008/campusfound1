@@ -1,3 +1,4 @@
+import { useReportActions } from '../assistant/useReportActions.js'
 import { useEffect, useRef, useState } from 'react'
 import { Camera, RotateCcw, Trash2, Upload } from 'lucide-react'
 import ModalDialog from './ModalDialog.jsx'
@@ -6,7 +7,7 @@ import { readPhotoMetadata, reverseGeocode } from '../utils/photoMetadata.js'
 
 const maximumImageSize = 10 * 1024 * 1024
 
-function FoundReportModal({ categories, onClose, onCreated }) {
+function FoundReportModal({ categories, onClose, onCreated, initialName = '' }) {
   const [image, setImage] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   const [imageError, setImageError] = useState('')
@@ -15,12 +16,15 @@ function FoundReportModal({ categories, onClose, onCreated }) {
   const [reportError, setReportError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [form, setForm] = useState({
-    name: '',
+    name: initialName,
     category: '',
     description: '',
     location: '',
     foundAt: '',
   })
+  const formRef = useRef(null)
+  const submitLock = useRef(false)
+  const photoUpload = useRef(null)
   const cameraInputRef = useRef(null)
   const fileInputRef = useRef(null)
   const metadataRequestRef = useRef(0)
@@ -101,13 +105,16 @@ function FoundReportModal({ categories, onClose, onCreated }) {
     setForm((current) => ({ ...current, [name]: value }))
   }
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
-    if (!image || isSubmitting) return
+  const save = async () => {
+    if (!image || submitLock.current) return { message: 'The report is not ready to submit.', failure: true }
+    submitLock.current = true
     setIsSubmitting(true)
     setReportError('')
     try {
-      const photoId = await uploadItemPhoto(image)
+      if (photoUpload.current?.image !== image) {
+        photoUpload.current = { image, id: await uploadItemPhoto(image) }
+      }
+      const photoId = photoUpload.current.id
       await createMyItemReport({
         type: 'FOUND',
         name: form.name,
@@ -119,11 +126,24 @@ function FoundReportModal({ categories, onClose, onCreated }) {
       })
       onCreated?.()
       onClose()
+      return { message: 'Report saved.' }
     } catch (error) {
       setReportError(error.message || 'The found report could not be saved. Please try again.')
+      return { message: 'The server did not confirm the report. Check the form and My Reports before retrying.', failure: true }
     } finally {
+      submitLock.current = false
       setIsSubmitting(false)
     }
+  }
+
+  useReportActions({
+    form, setForm, categories, dateField: 'foundAt', image, formRef, save,
+    busy: isSubmitting || ['reading', 'geocoding'].includes(metadataStatus),
+  })
+
+  const handleSubmit = event => {
+    event.preventDefault()
+    void save()
   }
 
   return (
@@ -134,7 +154,7 @@ function FoundReportModal({ categories, onClose, onCreated }) {
       description="Add the original geotagged JPEG photo. Its address and capture time will be filled automatically when available."
       onClose={onClose}
     >
-      <form className="found-report-form" onSubmit={handleSubmit}>
+      <form ref={formRef} className="found-report-form" onSubmit={handleSubmit}>
         <section className="found-report-photo" aria-labelledby="found-report-photo-heading">
           <div className="found-report-section-heading">
             <h3 id="found-report-photo-heading">Geotagged item photo</h3>

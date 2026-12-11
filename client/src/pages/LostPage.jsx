@@ -1,3 +1,4 @@
+import { useListingActions } from '../assistant/useListingActions.js'
 
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -30,6 +31,7 @@ function LostPage() {
   const [sortOrder, setSortOrder] = useState('newest')
   const [page, setPage] = useState(1)
   const [selectedItem, setSelectedItem] = useState(null)
+  const [assistantDraftName, setAssistantDraftName] = useState('')
   const [isReportModalOpen, setIsReportModalOpen] = useState(false)
   const [hoveredItemId, setHoveredItemId] = useState(null)
 
@@ -73,6 +75,12 @@ function LostPage() {
     setSelectedItem(item)
   }
 
+  useListingActions({
+    path: '/lost', isReportModalOpen, selectedItem, setIsReportModalOpen, setSelectedItem,
+    clearFilters, setSearchTerm, retry, isLoading, error, visibleItems, handleSelectItem,
+    page, pagination, setPage, user, setAssistantDraftName,
+  })
+
   return (
     <div
       className="site-shell lost-page-shell"
@@ -97,7 +105,11 @@ function LostPage() {
             <button
               className="report-lost-button"
               type="button"
-              onClick={() => user ? setIsReportModalOpen(true) : navigate('/login')}
+              onClick={() => {
+                if (!user) return navigate('/login')
+                setAssistantDraftName('')
+                setIsReportModalOpen(true)
+              }}
             >
               <Plus aria-hidden="true" />
               Report Lost Item
@@ -319,7 +331,7 @@ function LostPage() {
 
       {isReportModalOpen && (
         <Suspense fallback={<div className="modal-loading-fallback" role="status">Loading report form…</div>}>
-          <LostReportModal onClose={() => setIsReportModalOpen(false)} onCreated={retry} />
+          <LostReportModal initialName={assistantDraftName} onClose={() => setIsReportModalOpen(false)} onCreated={retry} />
         </Suspense>
       )}
     </div>

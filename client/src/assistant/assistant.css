@@ -1,0 +1,124 @@
+.voice-assistant {
+  --voice-accent: #78e6cd;
+  --voice-bg: #142335;
+  position: fixed;
+  z-index: 900;
+  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+  display: grid;
+  justify-items: end;
+  gap: .65rem;
+  max-width: calc(100vw - 2rem);
+  color: #f0faf9;
+}
+
+.voice-assistant--embedded {
+  position: static;
+  margin-top: 1rem;
+  max-width: 100%;
+}
+
+.voice-assistant button,
+.voice-assistant input,
+.voice-assistant select {
+  font: inherit;
+}
+
+.voice-assistant button,
+.voice-assistant select {
+  border: 1px solid #567789;
+  border-radius: .55rem;
+  color: inherit;
+  background: #22394b;
+  padding: .38rem .55rem;
+  cursor: pointer;
+}
+
+.voice-assistant button:focus-visible,
+.voice-assistant input:focus-visible,
+.voice-assistant select:focus-visible {
+  outline: 2px solid var(--voice-accent);
+  outline-offset: 2px;
+}
+
+.voice-assistant .voice-assistant-launcher {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--voice-bg);
+  color: var(--voice-accent);
+  box-shadow: 0 4px 20px #0a182b44;
+}
+
+.voice-assistant-panel {
+  box-sizing: border-box;
+  width: min(23rem, 100vw - 2rem);
+  max-width: 100%;
+  max-height: min(36rem, 70dvh);
+  overflow: auto;
+  display: grid;
+  gap: .72rem;
+  background: var(--voice-bg);
+  padding: .9rem;
+  border: 1px solid #567789;
+  border-radius: 1rem;
+  box-shadow: 0 14px 35px #07192855;
+}
+
+.voice-assistant-panel header,
+.voice-assistant-panel form,
+.voice-assistant-controls {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+.voice-assistant-panel header strong,
+.voice-assistant-panel form input { flex: 1; }
+
+.voice-assistant-panel form input {
+  min-width: 0;
+  color: #fff;
+  background: #0f1a2a;
+  border: 1px solid #567789;
+  border-radius: .55rem;
+  padding: .45rem;
+}
+
+.voice-assistant-panel p { margin: .3rem 0; color: inherit; overflow-wrap: anywhere; }
+.voice-assistant-controls { flex-wrap: wrap; }
+.voice-assistant-opt-in { font-size: .85rem; }
+.voice-assistant-status { display: flex; gap: .7rem; align-items: center; text-transform: capitalize; }
+.voice-assistant-messages { max-height: 8.5rem; overflow: auto; font-size: .9rem; }
+
+.voice-assistant-orb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 32%, #effffa, var(--voice-accent) 43%, #21878c 90%);
+}
+
+.voice-assistant-status:is([data-state="listening"], [data-state="voice detected"], [data-state="speaking"]) .voice-assistant-orb {
+  animation: voice-pulse .9s ease-in-out infinite alternate;
+}
+
+.voice-assistant-status:is([data-state="thinking"], [data-state="processing"], [data-state="executing action"], [data-state="starting microphone"]) .voice-assistant-orb {
+  animation: voice-pulse .45s ease-in-out infinite alternate;
+  filter: hue-rotate(35deg);
+}
+
+.voice-assistant-status:is([data-state="navigating"], [data-state="searching"], [data-state="filling form"]) .voice-assistant-orb {
+  animation: voice-arrive .5s ease-out;
+}
+
+.voice-assistant-status[data-state="waiting for confirmation"] .voice-assistant-orb { filter: hue-rotate(235deg); }
+.voice-assistant-status:is([data-state="failed action"], [data-state="failed"]) .voice-assistant-orb { filter: hue-rotate(175deg); }
+.voice-assistant-status:is([data-state="cancelled"], [data-state="microphone disabled"], [data-state="offline"]) .voice-assistant-orb { filter: grayscale(1); }
+
+@keyframes voice-pulse { to { transform: scale(1.23); box-shadow: 0 0 .75rem #78e6cd77; } }
+@keyframes voice-arrive { from { transform: translateX(-.3rem) scale(.72); opacity: .55; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-assistant-orb { animation: none !important; }
+}

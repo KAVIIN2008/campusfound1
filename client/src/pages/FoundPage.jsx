@@ -1,5 +1,6 @@
+import { useListingActions } from '../assistant/useListingActions.js'
 
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Camera, Search, X } from 'lucide-react'
 import campusBg from '../assets/campus-background.webp'
@@ -26,6 +27,7 @@ const categories = [
 function FoundPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const claimLock = useRef(false)
   const [isSubmittingClaim, setIsSubmittingClaim] = useState(false)
   const [claimMessage, setClaimMessage] = useState('')
   const [claimError, setClaimError] = useState('')
@@ -34,6 +36,7 @@ function FoundPage() {
   const [sortOrder, setSortOrder] = useState('newest')
   const [page, setPage] = useState(1)
   const [selectedItem, setSelectedItem] = useState(null)
+  const [assistantDraftName, setAssistantDraftName] = useState('')
   const [isReportModalOpen, setIsReportModalOpen] = useState(false)
   const [hoveredItemId, setHoveredItemId] = useState(null)
 
@@ -78,18 +81,28 @@ function FoundPage() {
   }
 
   const handleClaimItem = async (details) => {
-    if (!selectedItem || !user || isSubmittingClaim) return
+    if (!selectedItem || !user || isSubmittingClaim || claimLock.current) return { message: 'This claim is unavailable.', failure: true }
+    claimLock.current = true
     setIsSubmittingClaim(true)
     setClaimError('')
     try {
       await submitItemClaim(selectedItem.id, details)
       setClaimMessage('Your request has been sent. The reporter will review it from their account.')
+      return { message: 'Claim request sent for review.' }
     } catch (requestError) {
       setClaimError(requestError.message)
+      return { message: 'The claim was not confirmed by the server. Check the claim form.', failure: true }
     } finally {
+      claimLock.current = false
       setIsSubmittingClaim(false)
     }
   }
+
+  useListingActions({
+    path: '/found', isReportModalOpen, selectedItem, setIsReportModalOpen, setSelectedItem,
+    clearFilters, setSearchTerm, retry, isLoading, error, visibleItems, handleSelectItem,
+    page, pagination, setPage, user, setAssistantDraftName,
+  })
 
   return (
     <div
@@ -119,7 +132,11 @@ function FoundPage() {
             <button
               className="found-report-trigger"
               type="button"
-              onClick={() => user ? setIsReportModalOpen(true) : navigate('/login')}
+              onClick={() => {
+                if (!user) return navigate('/login')
+                setAssistantDraftName('')
+                setIsReportModalOpen(true)
+              }}
             >
               <Camera aria-hidden="true" />
               Report Found Item
@@ -351,6 +368,7 @@ function FoundPage() {
       {isReportModalOpen && (
         <Suspense fallback={<div className="modal-loading-fallback" role="status">Loading report form…</div>}>
           <FoundReportModal
+            initialName={assistantDraftName}
             categories={categories}
             onClose={() => setIsReportModalOpen(false)}
             onCreated={retry}

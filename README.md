@@ -199,3 +199,10 @@ then set `MONGODB_URI` and `JWT_SECRET`. Start the API in one terminal with
 `npm --prefix server run dev` and the frontend in another with
 `npm --prefix client run dev`. Staging and production require the approved frontend origins and the production
 database connection.
+
+## CampusFind voice assistant
+
+The feature branch adds an opt-in push-to-talk assistant with text commands. See the
+[command inventory](docs/VOICE_COMMANDS.md), [Windows setup and manual checks](docs/MANUAL_TESTING_GUIDE.md),
+and [staging guide](docs/DEPLOYMENT_GUIDE.md). Optional Gemini credentials are configured on the API.
+This implementation is awaiting owner testing.

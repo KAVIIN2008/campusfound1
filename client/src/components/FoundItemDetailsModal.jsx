@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useAssistantActions } from '../assistant/actions.js'
+import { useRef, useState } from 'react'
 import ReportAbuseForm from './ReportAbuseForm.jsx'
 import { CalendarDays, ImageOff, MapPin, PackageCheck, ShieldCheck } from 'lucide-react'
 import ModalDialog from './ModalDialog.jsx'
@@ -6,6 +7,45 @@ import ModalDialog from './ModalDialog.jsx'
 function FoundItemDetailsModal({ item, onClose, onClaim, onLogin, isAuthenticated, isSubmittingClaim, claimMessage, claimError }) {
   const [proof, setProof] = useState('')
   const [shareEmail, setShareEmail] = useState(false)
+
+  const pendingClaim = useRef(null)
+  const previousProof = useRef(null)
+  useAssistantActions('form', action => {
+    if (!isAuthenticated || isSubmittingClaim || claimMessage || item.status === 'CLAIMED') {
+      return { message: 'This claim is unavailable.', failure: true }
+    }
+    if (action.type === 'fill' && action.field === 'proof' && action.value.length <= 600) {
+      previousProof.current = { before: proof, after: action.value }
+      setProof(action.value)
+      return { message: 'Updated the ownership proof.', state: 'filling form' }
+    }
+    if (action.type === 'undo' && previousProof.current?.after === proof) {
+      setProof(previousProof.current.before)
+      previousProof.current = null
+      return { message: 'Ownership proof edit undone.', state: 'filling form' }
+    }
+    if (action.type === 'review') {
+      return { spoken: 'Review the claim details in the assistant panel.', message: proof.trim().length < 10
+        ? 'Enter at least 10 characters of ownership proof.'
+        : `Claim for ${item.name}. Proof: ${proof}. Share email if approved: ${shareEmail ? 'yes' : 'no'}.` }
+    }
+    if (action.type === 'submitClaim' && proof.trim().length >= 10) {
+      const token = Symbol('claim')
+      pendingClaim.current = { token, proof, shareEmail, itemId: item.id }
+      return { confirm: {
+        kind: 'claim', token,
+        label: `Submit claim for ${item.name}? Proof: ${proof}. Share email if approved: ${shareEmail ? 'yes' : 'no'}.`,
+      } }
+    }
+    if (action.type === 'confirmed' && action.kind === 'claim') {
+      const snapshot = pendingClaim.current
+      pendingClaim.current = null
+      if (snapshot?.token === action.token && snapshot.proof === proof
+        && snapshot.shareEmail === shareEmail && snapshot.itemId === item.id) return onClaim({ proof, shareEmail })
+      return { message: 'The claim changed. Review it and request submission again.', failure: true }
+    }
+    return { message: 'Use “Set proof to …”, “Review claim”, or “Submit claim” after entering your proof.', failure: true }
+  })
 
   return (
     <ModalDialog

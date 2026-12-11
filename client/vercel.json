@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "feature/intelligent-voice-assistant": false
+    }
+  },
   "rewrites": [
     {
       "source": "/api/:path*",
@@ -32,7 +37,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), geolocation=(self), microphone=()"
+          "value": "camera=(self), geolocation=(self), microphone=(self)"
         }
       ]
     }

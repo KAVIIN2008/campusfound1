@@ -1,3 +1,4 @@
+import assistantRoutes from './routes/assistantRoutes.js'
 import moderationRoutes from './routes/moderationRoutes.js'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
@@ -34,6 +35,7 @@ app.get('/api/health', (_request, response) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/items', itemRoutes)
 app.use('/api/admin', moderationRoutes)
+app.use('/api/assistant', assistantRoutes)
 app.use(notFoundHandler)
 app.use(errorHandler)
 
