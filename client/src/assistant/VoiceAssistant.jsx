@@ -11,6 +11,7 @@ import './assistant.css'
 
 const help = 'Try “Open found items”, “Search for a wallet”, or “Report a lost item”.'
 const listing = new Set(['search', 'clear', 'refresh', 'latest', 'next', 'previous', 'result', 'report', 'close', 'readItem'])
+const readOnlySpeechActions = new Set(['navigate', 'search', 'clear', 'latest', 'next', 'previous', 'result'])
 const forms = new Set(['fill', 'review', 'undo', 'submitReport', 'submitClaim'])
 
 async function interpret(text, language, pathname, signal) {
@@ -44,6 +45,7 @@ export default function VoiceAssistant({ children }) {
   const [muted, setMuted] = useState(false)
   const [cloud, setCloud] = useState(false)
   const [input, setInput] = useState('')
+  const [heard, setHeard] = useState('')
   const [messages, setMessages] = useState([])
   const [activity, setActivity] = useState('idle')
   const [confirmation, setConfirmation] = useState(null)
@@ -79,6 +81,7 @@ export default function VoiceAssistant({ children }) {
     stopSpeech()
     setMessages([])
     setInput('')
+    setHeard('')
     setConfirmation(null)
     setActivity('idle')
     setCloud(false)
@@ -254,8 +257,9 @@ export default function VoiceAssistant({ children }) {
   }
 
   function submitSpeech(text, isFinal) {
+    setHeard(text)
     const action = parseCommand(text)
-    if (isFinal || ['navigate', 'search', 'clear', 'latest', 'next', 'previous', 'result'].includes(action?.type)) {
+    if (isFinal || readOnlySpeechActions.has(action?.type)) {
       void submit(text)
       return
     }
@@ -266,7 +270,7 @@ export default function VoiceAssistant({ children }) {
   function close(reset) {
     cancel()
     setOpen(false)
-    if (reset) { setMessages([]); setInput('') }
+    if (reset) { setMessages([]); setInput(''); setHeard('') }
     launcher.current?.focus()
   }
 
@@ -286,7 +290,12 @@ export default function VoiceAssistant({ children }) {
           <div className="voice-assistant-status" role="status" data-state={visibleStatus}>
             <span className="voice-assistant-orb" aria-hidden="true" /> {visibleStatus}
           </div>
-          {speech.transcript && <p aria-live="polite">{speech.transcript}</p>}
+          {(speech.transcript || heard) && (
+            <div>
+              <p aria-live="polite">Heard: {speech.transcript || heard}</p>
+              <button type="button" onClick={() => void submit(speech.transcript || heard)}>Send captured words</button>
+            </div>
+          )}
           <div className="voice-assistant-messages" role="log" aria-label="Assistant responses">
             {messages.map((message, index) => <p key={index}>{message}</p>)}
           </div>
@@ -302,7 +311,21 @@ export default function VoiceAssistant({ children }) {
             <button type="submit">Send</button>
           </form>
           <div className="voice-assistant-controls">
-            <button type="button" onClick={() => listening ? speech.finishListening() : speech.listen(language, submitSpeech, message => reply(message, 'failed action'))}>
+            <button type="button" onClick={() => {
+              if (listening) return speech.finishListening()
+              setHeard('')
+              speech.listen(language, submitSpeech, (message, captured) => {
+                if (captured && readOnlySpeechActions.has(parseCommand(captured)?.type)) {
+                  submitSpeech(captured, false)
+                  return
+                }
+                if (captured) {
+                  setHeard(captured)
+                  setInput(captured.slice(0, 320))
+                }
+                reply(message, 'failed action')
+              })
+            }}>
               {listening ? 'Finish listening' : 'Start microphone'}
             </button>
             <button type="button" onClick={cancel}>Stop</button>

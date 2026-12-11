@@ -9,9 +9,14 @@ export const suggestions = ['Open found items', 'Search for a wallet', 'Report a
 
 export function parseCommand(input) {
   const text = input.trim().replace(/[.!?,।]+$/u, '')
-  const command = text.toLowerCase()
+  const command = text.toLowerCase().replace(/\s+/gu, ' ')
+    .replace(/^(?:please |(?:can|could|would) you )+/u, '')
+    .replace(/(?: please| for me)+$/u, '')
   const target = command.replace(/^(?:open|go to|show) (?:the )?/, '')
-  if (Object.hasOwn(destinations, target)) return { type: 'navigate', target }
+  const page = target.replace(/ (?:page|section)$/u, '')
+  const listing = { 'found item': 'found items', 'lost item': 'lost items', 'find items': 'found items' }
+  const destination = Object.hasOwn(listing, page) ? listing[page] : page
+  if (Object.hasOwn(destinations, destination)) return { type: 'navigate', target: destination }
   const exact = {
     'go back': 'back', 'go forward': 'forward', 'scroll up': 'up', 'scroll down': 'down',
     'clear filters': 'clear', 'remove all filters': 'clear', 'search again': 'refresh',

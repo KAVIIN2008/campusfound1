@@ -80,7 +80,7 @@ export function useSpeech() {
       setStatus(denied ? 'microphone disabled' : 'failed')
       onError(denied ? 'Microphone access is blocked or unavailable. Check permissions or type a command.'
         : event.error === 'no-speech' ? 'No speech detected. Try again or type your command.'
-          : 'Speech recognition is unavailable. Type your command.')
+          : 'Speech recognition stopped. You can send any captured words or type your command.', latestText)
     }
     session.onend = () => {
       if (recognition.current !== session) return
@@ -94,7 +94,7 @@ export function useSpeech() {
       setStatus('starting microphone')
       silence.current = setTimeout(() => {
         stop()
-        onError('Listening timed out. Try again or type your command.')
+        onError('Listening timed out. You can send any captured words or type your command.', latestText)
       }, 15_000)
     } catch {
       stop()
