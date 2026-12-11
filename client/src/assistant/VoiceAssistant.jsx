@@ -300,10 +300,15 @@ export default function VoiceAssistant({ children }) {
       setMessages(history => [...history.slice(-7), message])
     }
 
-    speech.listen(language, (text, isFinal) => {
+    const wakePattern = /^wake\s+up[\s,]+(?:gaira|gai ra|guy ra|guyra)(?=$|[\s,.!?:—-])[\s,.!?:—-]*(.*)$/iu
+    speech.listen('en', (text, isFinal, alternatives = []) => {
       setWaitingForWake(false)
-      const phrase = /^wake\s+up[\s,]+gaira(?=$|[\s,.!?:—-])[\s,.!?:—-]*(.*)$/iu.exec(text.trim())
-      if (!phrase) return
+      const phrase = wakePattern.exec(text.trim())
+        ?? alternatives.map(option => wakePattern.exec(option)).find(match => match?.[1] === '')
+      if (!phrase) {
+        setActivity('Wake phrase not recognized. Say “Wake up Gaira.”')
+        return
+      }
 
       if (liveMode && user) {
         setActivity('Gaira is awake. Say your request when Live connects.')
@@ -329,10 +334,7 @@ export default function VoiceAssistant({ children }) {
         }
         showCaptureError(message)
       })
-    }, (message, captured) => {
-      setWaitingForWake(false)
-      if (!captured && /permission|browser|could not start/iu.test(message)) showCaptureError(message)
-    })
+    }, message => showCaptureError(message))
   }
 
   function close(reset) {

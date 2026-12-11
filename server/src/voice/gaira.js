@@ -11,6 +11,7 @@ export default defineAgent({
   entry: async ctx => {
     await ctx.connect()
     const participant = await ctx.waitForParticipant()
+    console.info('[Gaira Live] Browser connected. Starting the Gemini audio session.')
 
     function action(type, description, parameters) {
       return llm.tool({
@@ -61,7 +62,16 @@ export default defineAgent({
         voice: 'Puck',
       }),
     })
+    session.on(voice.AgentSessionEventTypes.UserInputTranscribed, event => {
+      if (event.isFinal) console.info('[Gaira Live] Gemini transcribed a microphone turn.')
+    })
+    session.on(voice.AgentSessionEventTypes.Error, event => {
+      const code = event.error?.statusCode ?? event.error?.code
+      console.error('[Gaira Live] Audio/model session error.', { code, recoverable: event.error?.recoverable })
+    })
     await session.start({ agent, room: ctx.room })
+    console.info('[Gaira Live] Audio session started. Requesting a greeting.')
+    session.generateReply({ instructions: 'Say exactly: Gaira is ready. How can I help?' })
   },
 })
 
