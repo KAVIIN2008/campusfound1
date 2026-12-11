@@ -92,6 +92,7 @@ export default function VoiceAssistant({ children }) {
       setMessages([])
       setInput('')
       setHeard('')
+      setWaitingForWake(false)
       setConfirmation(null)
       setActivity('idle')
       setCloud(false)
@@ -137,6 +138,7 @@ export default function VoiceAssistant({ children }) {
     queued.current = null
     clearConfirmation()
     speech.stop()
+    setWaitingForWake(false)
     setActivity('cancelled')
   }
 
@@ -311,7 +313,7 @@ export default function VoiceAssistant({ children }) {
       }
 
       if (liveMode && user) {
-        setActivity('Gaira is awake. Say your request when Live connects.')
+        setActivity('Gaira is awake. Wait for the greeting.')
         void live.start()
         return
       }
@@ -334,7 +336,7 @@ export default function VoiceAssistant({ children }) {
         }
         showCaptureError(message)
       })
-    }, message => showCaptureError(message))
+    }, showCaptureError, { waitForEnd: liveMode && Boolean(user) })
   }
 
   function close(reset) {

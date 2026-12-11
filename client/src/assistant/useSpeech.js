@@ -36,7 +36,7 @@ export function useSpeech() {
     recognition.current?.finish()
   }
 
-  function listen(language, onCommand, onError) {
+  function listen(language, onCommand, onError, { waitForEnd = false } = {}) {
     stop()
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!Recognition || !window.isSecureContext) {
@@ -47,11 +47,12 @@ export function useSpeech() {
 
     const engine = new Recognition()
     let latestText = ''
+    let finalResult = false
     let alternatives = []
     const capture = { engine, captureTimer: null, finishTimer: null, finish }
     const isActive = () => recognition.current === capture
 
-    function complete({ final = false, error, abort = false } = {}) {
+    function complete({ final = finalResult, error, abort = false } = {}) {
       if (!isActive()) return
       recognition.current = null
       clearTimeout(capture.captureTimer)
@@ -102,8 +103,10 @@ export function useSpeech() {
         ? Array.from(results[0]).slice(1, 3).map(option => option.transcript.trim())
         : []
       setTranscript(text)
-      if (results.every(result => result.isFinal)) {
-        complete({ final: true, abort: true })
+      finalResult = results.every(result => result.isFinal)
+      if (finalResult) {
+        if (waitForEnd) finish()
+        else complete({ abort: true })
       } else if (capture.finishTimer === null) {
         setStatus('voice detected')
       }
