@@ -57,3 +57,16 @@ it('shows a missed wake phrase silently without displaying or acting on unrelate
   expect(live.start).not.toHaveBeenCalled()
   expect(speak).not.toHaveBeenCalled()
 })
+
+it('keeps the spoken acknowledgement playing when a typed command changes pages', () => {
+  vi.stubGlobal('SpeechSynthesisUtterance', class {
+    constructor(text) { this.text = text }
+  })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Assistant command' }), {
+    target: { value: 'Open found items' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Send', exact: true }))
+  expect(screen.getByRole('log').textContent).toContain('Opening found items.')
+  expect(speak).toHaveBeenCalledOnce()
+  expect(window.speechSynthesis.cancel).not.toHaveBeenCalled()
+})

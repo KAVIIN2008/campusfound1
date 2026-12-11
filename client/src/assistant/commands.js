@@ -41,12 +41,14 @@ export function parseCommand(input) {
   if (field) return { type: 'fill', field: field[1].toLowerCase().replace('item name', 'name'), value: field[2] }
   const removal = /^remove (?:the )?(?:previous )?(location|description|name|date|proof)$/i.exec(text)
   if (removal) return { type: 'fill', field: removal[1].toLowerCase(), value: '' }
-  const result = /^(?:open|read) (?:the )?(first|second|third|\d{1,2}) (?:search )?result$/i.exec(text)
+  const result = /^(?:open|read) (?:the )?(first|second|third|\d{1,2})(?: (?:search )?result| one)?$/i.exec(text)
   if (result) return { type: 'result', index: ({ first: 1, second: 2, third: 3 })[result[1].toLowerCase()] ?? Number(result[1]) }
   const search = /^(?:(?:search(?: for)?|find)\s+(?:(lost|found)\s+)?(.+)|(.+)\s+(?:ah )?search pannu)$/iu.exec(text)
   if (search) {
-    const query = (search[2] || search[3]).replace(/^(?:my|enoda|a|an)\s+/i, '')
-    return { type: 'search', target: search[1]?.toLowerCase(), query }
+    const scope = /\s+in (?:the )?(lost|found) items$/i.exec(search[2] || '')
+    const keyword = scope ? search[2].slice(0, scope.index) : search[2] || search[3]
+    const query = keyword.replace(/^(?:my|enoda|a|an)\s+/i, '')
+    return { type: 'search', target: (scope?.[1] ?? search[1])?.toLowerCase(), query }
   }
   return null
 }

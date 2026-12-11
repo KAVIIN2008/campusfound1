@@ -145,7 +145,7 @@ export default defineAgent({
       })
       await session.start({ agent, room: ctx.room, inputOptions: { participantIdentity: participant.identity }, record: false })
       console.info('[Gaira Live] Audio pipeline started. Requesting greeting.')
-      await session.generateReply({ instructions: 'Say exactly: Gaira is ready. How can I help?' }).waitForPlayout()
+      await session.generateReply({ instructions: 'Say exactly: Gaira is ready. How can I help?', allowInterruptions: false }).waitForPlayout()
     } catch (error) {
       await fail(error)
     }

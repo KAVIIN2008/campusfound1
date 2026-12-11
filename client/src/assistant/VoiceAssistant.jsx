@@ -63,6 +63,7 @@ export default function VoiceAssistant({ children }) {
   const inputRef = useRef(null)
   const session = user?.id || user?._id || user?.email || null
   const stopSpeech = speech.stop
+  const stopCapture = speech.stopCapture
   const liveContext = useRef({ user: session, path: location.pathname, navigate })
   useEffect(() => {
     liveContext.current = { user: session, path: location.pathname, navigate }
@@ -103,12 +104,12 @@ export default function VoiceAssistant({ children }) {
 
   useEffect(() => {
     return () => {
-      stopSpeech()
+      stopCapture()
       active.current?.abort()
       active.current = null
       pending.current = null
     }
-  }, [location.key, stopSpeech])
+  }, [location.key, stopCapture])
 
   useEffect(() => {
     if (!confirmation) return
@@ -242,7 +243,10 @@ export default function VoiceAssistant({ children }) {
     if (!value) return
     const action = parseCommand(value)
     if (action?.type === 'cancel') return cancel()
-    if (action?.type === 'stop') return speech.stop()
+    if (action?.type === 'stop') {
+      if (live.active) return live.stop()
+      return speech.stop()
+    }
     const duplicate = lastCommand.current
     if (active.current || (duplicate?.value === value && Date.now() - duplicate.at < 1200)) return
     lastCommand.current = { value, at: Date.now() }
@@ -379,6 +383,7 @@ export default function VoiceAssistant({ children }) {
               <button type="button" onClick={cancel}>Cancel</button>
             </div>
           )}
+          {live.active && <small>Typed commands appear here. Speak to continue the Live conversation.</small>}
           <form onSubmit={event => { event.preventDefault(); void submit(input) }}>
             <input ref={inputRef} aria-label="Assistant command" placeholder="Type a command" value={input} maxLength={320}
               onChange={event => setInput(event.target.value)} />

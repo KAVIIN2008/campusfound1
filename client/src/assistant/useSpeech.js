@@ -7,21 +7,26 @@ export function useSpeech() {
   const recognition = useRef(null)
   const utterance = useRef(null)
 
-  const stop = useCallback(() => {
+  const stopCapture = useCallback(() => {
     const active = recognition.current
     recognition.current = null
     if (active) {
       clearTimeout(active.captureTimer)
       clearTimeout(active.finishTimer)
       active.engine.abort()
+      setStatus('idle')
     }
+    setTranscript('')
+  }, [])
+
+  const stop = useCallback(() => {
+    stopCapture()
     if (utterance.current) {
       utterance.current = null
       window.speechSynthesis?.cancel()
     }
-    setTranscript('')
     setStatus('idle')
-  }, [])
+  }, [stopCapture])
 
   useEffect(() => {
     const interrupt = () => { if (document.hidden) stop() }
@@ -155,5 +160,5 @@ export function useSpeech() {
     window.speechSynthesis.speak(message)
   }
 
-  return { status, transcript, listen, finishListening, speak, stop }
+  return { status, transcript, listen, finishListening, speak, stop, stopCapture }
 }
