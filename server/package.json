@@ -8,9 +8,12 @@
     "dev": "node --watch src/server.js",
     "create-admin": "node src/scripts/createAdmin.js",
     "test": "node --test",
-    "retention:reports": "node src/scripts/purgeClosedReports.js"
+    "retention:reports": "node src/scripts/purgeClosedReports.js",
+    "voice": "node src/voice/gaira.js"
   },
   "dependencies": {
+    "@livekit/agents": "^1.12.0",
+    "@livekit/agents-plugin-google": "^1.12.0",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
@@ -19,6 +22,7 @@
     "express-rate-limit": "8.7.5",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
+    "livekit-server-sdk": "^2.20.2",
     "mongoose": "9.13.3",
     "zod": "^4.1.5"
   },

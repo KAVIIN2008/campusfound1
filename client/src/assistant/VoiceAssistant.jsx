@@ -1,3 +1,5 @@
+import { useLiveVoice } from './useLiveVoice.js'
+import { runLiveAction } from './runLiveAction.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -47,6 +49,7 @@ export default function VoiceAssistant({ children }) {
   const [input, setInput] = useState('')
   const [heard, setHeard] = useState('')
   const [waitingForWake, setWaitingForWake] = useState(false)
+  const [liveMode, setLiveMode] = useState(false)
   const [messages, setMessages] = useState([])
   const [activity, setActivity] = useState('idle')
   const [confirmation, setConfirmation] = useState(null)
@@ -60,6 +63,11 @@ export default function VoiceAssistant({ children }) {
   const inputRef = useRef(null)
   const session = user?.id || user?._id || user?.email || null
   const stopSpeech = speech.stop
+  const liveContext = useRef({ user: session, path: location.pathname, navigate })
+  useEffect(() => {
+    liveContext.current = { user: session, path: location.pathname, navigate }
+  }, [session, location.pathname, navigate])
+  const live = useLiveVoice(session, muted, (action, signal) => runLiveAction(action, signal, liveContext, scopes))
 
   const register = useCallback((scope, execute) => {
     scopes.current.set(scope, execute)
@@ -80,16 +88,19 @@ export default function VoiceAssistant({ children }) {
     pending.current = null
     lastCommand.current = null
     stopSpeech()
-    setMessages([])
-    setInput('')
-    setHeard('')
-    setConfirmation(null)
-    setActivity('idle')
-    setCloud(false)
+    const reset = setTimeout(() => {
+      setMessages([])
+      setInput('')
+      setHeard('')
+      setConfirmation(null)
+      setActivity('idle')
+      setCloud(false)
+      setLiveMode(false)
+    }, 0)
+    return () => clearTimeout(reset)
   }, [session, stopSpeech])
 
   useEffect(() => {
-    setConfirmation(null)
     return () => {
       stopSpeech()
       active.current?.abort()
@@ -111,7 +122,7 @@ export default function VoiceAssistant({ children }) {
   function reply(message, state = 'successful action', spoken = message) {
     setActivity(state)
     setMessages(history => [...history.slice(-7), message])
-    if (!muted) speech.speak(spoken, language)
+    if (!muted && !live.active) speech.speak(spoken, language)
   }
 
   function clearConfirmation() {
@@ -120,6 +131,7 @@ export default function VoiceAssistant({ children }) {
   }
 
   function cancel() {
+    live.stop()
     active.current?.abort()
     active.current = null
     queued.current = null
@@ -129,7 +141,7 @@ export default function VoiceAssistant({ children }) {
   }
 
   function ask(action) {
-    const request = { ...action, session, path: location.pathname, expires: Date.now() + 30_000 }
+    const request = { ...action, session, path: location.pathname, routeKey: location.key, expires: Date.now() + 30_000 }
     pending.current = request
     setConfirmation(request)
     reply(request.label, 'waiting for confirmation', 'Review the details and use Confirm or Cancel.')
@@ -145,7 +157,7 @@ export default function VoiceAssistant({ children }) {
     const request = pending.current
     clearConfirmation()
     if (!request || request.expires < Date.now() || request.session !== session
-      || request.path !== location.pathname) {
+      || request.routeKey !== location.key) {
       reply('The confirmation expired. Request the action again.', 'failed action')
       return
     }
@@ -293,6 +305,12 @@ export default function VoiceAssistant({ children }) {
       const phrase = /^wake\s+up[\s,]+gaira(?=$|[\s,.!?:—-])[\s,.!?:—-]*(.*)$/iu.exec(text.trim())
       if (!phrase) return
 
+      if (liveMode && user) {
+        setActivity('Gaira is awake. Say your request when Live connects.')
+        void live.start()
+        return
+      }
+
       if (phrase[1]) {
         // Strip the wake phrase before parsing, displaying, or sending any command.
         submitSpeech(phrase[1], isFinal)
@@ -329,7 +347,7 @@ export default function VoiceAssistant({ children }) {
   const visibleStatus = speech.status === 'idle' ? activity : speech.status
   const listening = ['listening', 'starting microphone', 'voice detected', 'processing'].includes(speech.status)
   const publicTranscript = (waitingForWake ? '' : speech.transcript) || heard
-  const statusLabel = waitingForWake && listening ? 'Waiting for “Wake up Gaira”' : visibleStatus
+  const statusLabel = live.status !== 'idle' ? live.status : waitingForWake && listening ? 'Waiting for “Wake up Gaira”' : visibleStatus
   const widget = (
     <aside className={`voice-assistant${modalHost ? ' voice-assistant--embedded' : ''}`} aria-label="Gaira assistant">
       {open && (
@@ -351,7 +369,7 @@ export default function VoiceAssistant({ children }) {
           <div className="voice-assistant-messages" role="log" aria-label="Assistant responses">
             {messages.map((message, index) => <p key={index}>{message}</p>)}
           </div>
-          {confirmation && confirmation.path === location.pathname && (
+          {confirmation && confirmation.routeKey === location.key && (
             <div className="voice-assistant-controls">
               <button type="button" onClick={confirm}>Confirm {confirmation.type === 'logout' ? 'sign out' : confirmation.kind}</button>
               <button type="button" onClick={cancel}>Cancel</button>
@@ -364,10 +382,11 @@ export default function VoiceAssistant({ children }) {
           </form>
           <div className="voice-assistant-controls">
             <button type="button" onClick={() => {
+              if (live.active) return live.stop()
               if (listening) return speech.finishListening()
               startGaira()
             }}>
-              {listening ? 'Finish listening' : 'Start microphone'}
+              {live.active ? 'End Live conversation' : listening ? 'Finish listening' : 'Start microphone'}
             </button>
             <button type="button" onClick={cancel}>Stop</button>
             <button type="button" aria-pressed={muted} onClick={() => { speech.stop(); setMuted(!muted) }}>Mute voice</button>
@@ -375,6 +394,13 @@ export default function VoiceAssistant({ children }) {
               <option value="en">English</option><option value="ta">தமிழ்</option><option value="mixed">Tanglish</option>
             </select>
           </div>
+          {live.active && <button type="button" onClick={live.enableAudio}>Enable Gaira audio</button>}
+          {user && import.meta.env.VITE_GAIRA_LIVE_ENABLED === 'true' && (
+            <label className="voice-assistant-opt-in">
+              <input type="checkbox" checked={liveMode} onChange={event => { cancel(); setLiveMode(event.target.checked) }} />
+              Gaira Live. Start a 5-minute conversation and stream microphone audio to LiveKit and Google after the wake phrase.
+            </label>
+          )}
           <small>Say “Wake up Gaira” to enable one spoken command. Your browser may process microphone audio through its speech service.</small>
           {user && (
             <label className="voice-assistant-opt-in">

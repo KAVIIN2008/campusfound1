@@ -26,6 +26,10 @@ export function useReportActions({ form, setForm, categories, dateField, image, 
     ]
     if (action.type === 'review') {
       const missing = summary.find(([, value]) => !value || value === 'Missing')
+      if (action.live) {
+        const remaining = summary.filter(([, value]) => !value || value === 'Missing').map(([label]) => label)
+        return { message: remaining.length ? `Missing: ${remaining.join(', ')}.` : 'Required fields are filled. Review the report and submit it manually.' }
+      }
       return { spoken: missing ? `Please provide ${missing[0].toLowerCase()} next.` : 'Review the completed draft in the assistant panel.', message: summary.map(([label, value]) => `${label}: ${value || 'missing'}.`).join(' ')
         + (missing ? ` Please provide ${missing[0].toLowerCase()} next.` : '') }
     }

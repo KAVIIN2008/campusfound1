@@ -6,7 +6,17 @@ export function useListingActions({
   page, pagination, setPage, user, setAssistantDraftName,
 }) {
   useAssistantActions(path, action => {
-    if (action.type === 'close') {
+    if (action.type === 'listResults') {
+      if (isLoading) return { loading: true, message: 'Results are still loading.' }
+      if (error) return { failure: true, message: 'Results could not be loaded.' }
+      const summary = visibleItems.slice(0, 12).map((item, index) =>
+        `${index + 1}. ${String(item.name).slice(0, 100)} (${item.category})`)
+      return { message: summary.length ? summary.join(' ') : 'No items on this page match the search.' }
+    }
+    if (action.type === 'closeResult' && (isReportModalOpen || !selectedItem)) {
+      return { failure: true, message: 'There is no open item result.' }
+    }
+    if (action.type === 'close' || action.type === 'closeResult') {
       if (!isReportModalOpen && !selectedItem) return { message: 'There is no open item or report.', failure: true }
       setIsReportModalOpen(false)
       setSelectedItem(null)

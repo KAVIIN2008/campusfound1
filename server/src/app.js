@@ -1,3 +1,4 @@
+import liveVoiceRoutes from './routes/liveVoiceRoutes.js'
 import assistantRoutes from './routes/assistantRoutes.js'
 import moderationRoutes from './routes/moderationRoutes.js'
 import cookieParser from 'cookie-parser'
@@ -36,6 +37,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/items', itemRoutes)
 app.use('/api/admin', moderationRoutes)
 app.use('/api/assistant', assistantRoutes)
+app.use('/api/assistant/live', liveVoiceRoutes)
 app.use(notFoundHandler)
 app.use(errorHandler)
 

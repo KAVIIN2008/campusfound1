@@ -11,6 +11,7 @@ function FoundItemDetailsModal({ item, onClose, onClaim, onLogin, isAuthenticate
   const pendingClaim = useRef(null)
   const previousProof = useRef(null)
   useAssistantActions('form', action => {
+    if (action.live) return { message: 'A found item is open. Enter ownership proof manually and use the claim controls.' }
     if (!isAuthenticated || isSubmittingClaim || claimMessage || item.status === 'CLAIMED') {
       return { message: 'This claim is unavailable.', failure: true }
     }
