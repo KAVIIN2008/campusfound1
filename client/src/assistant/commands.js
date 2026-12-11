@@ -8,7 +8,7 @@ export const languages = { en: 'en-IN', ta: 'ta-IN', mixed: 'en-IN' }
 export const suggestions = ['Open found items', 'Search for a wallet', 'Report a lost item', 'Help']
 
 export function parseCommand(input) {
-  const text = input.trim().replace(/[.!?]$/u, '')
+  const text = input.trim().replace(/[.!?,।]+$/u, '')
   const command = text.toLowerCase()
   const target = command.replace(/^(?:open|go to|show) (?:the )?/, '')
   if (Object.hasOwn(destinations, target)) return { type: 'navigate', target }

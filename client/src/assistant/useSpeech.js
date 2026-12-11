@@ -30,6 +30,12 @@ export function useSpeech() {
     }
   }, [stop])
 
+  function finishListening() {
+    if (!recognition.current) return
+    setStatus('processing')
+    recognition.current.stop()
+  }
+
   function listen(language, onCommand, onError) {
     stop()
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -39,6 +45,8 @@ export function useSpeech() {
       return
     }
     const session = new Recognition()
+    let latestText = ''
+    let latestFinal = false
     recognition.current = session
     session.lang = languages[language]
     session.interimResults = true
@@ -54,13 +62,14 @@ export function useSpeech() {
     }
     session.onresult = event => {
       if (recognition.current !== session) return
-      const result = event.results[event.resultIndex]
-      const text = result[0].transcript.trim()
-      if (result.isFinal && text) {
+      const results = Array.from(event.results)
+      latestText = results.map(result => result[0]?.transcript ?? '').join(' ').trim()
+      latestFinal = results.length > 0 && results.every(result => result.isFinal)
+      setTranscript(latestText)
+      if (latestFinal && latestText) {
         stop()
-        onCommand(text)
-      } else {
-        setTranscript(text)
+        onCommand(latestText, true)
+      } else if (latestText) {
         setStatus('voice detected')
       }
     }
@@ -73,7 +82,13 @@ export function useSpeech() {
         : event.error === 'no-speech' ? 'No speech detected. Try again or type your command.'
           : 'Speech recognition is unavailable. Type your command.')
     }
-    session.onend = () => { if (recognition.current === session) stop() }
+    session.onend = () => {
+      if (recognition.current !== session) return
+      recognition.current = null
+      stop()
+      if (latestText) onCommand(latestText, latestFinal)
+      else onError('No completed transcript. Try again or type your command.')
+    }
     try {
       session.start()
       setStatus('starting microphone')
@@ -105,5 +120,5 @@ export function useSpeech() {
     window.speechSynthesis.speak(message)
   }
 
-  return { status, transcript, listen, speak, stop }
+  return { status, transcript, listen, finishListening, speak, stop }
 }

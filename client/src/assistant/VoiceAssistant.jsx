@@ -253,6 +253,16 @@ export default function VoiceAssistant({ children }) {
     }
   }
 
+  function submitSpeech(text, isFinal) {
+    const action = parseCommand(text)
+    if (isFinal || ['navigate', 'search', 'clear', 'latest', 'next', 'previous', 'result'].includes(action?.type)) {
+      void submit(text)
+      return
+    }
+    setInput(text.slice(0, 320))
+    reply('Check the captured command and press Send to continue.', 'idle')
+  }
+
   function close(reset) {
     cancel()
     setOpen(false)
@@ -292,8 +302,8 @@ export default function VoiceAssistant({ children }) {
             <button type="submit">Send</button>
           </form>
           <div className="voice-assistant-controls">
-            <button type="button" onClick={() => listening ? speech.stop() : speech.listen(language, submit, message => reply(message, 'failed action'))}>
-              {listening ? 'Stop listening' : 'Start microphone'}
+            <button type="button" onClick={() => listening ? speech.finishListening() : speech.listen(language, submitSpeech, message => reply(message, 'failed action'))}>
+              {listening ? 'Finish listening' : 'Start microphone'}
             </button>
             <button type="button" onClick={cancel}>Stop</button>
             <button type="button" aria-pressed={muted} onClick={() => { speech.stop(); setMuted(!muted) }}>Mute voice</button>
